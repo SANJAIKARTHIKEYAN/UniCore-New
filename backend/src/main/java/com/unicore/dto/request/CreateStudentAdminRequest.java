@@ -14,6 +14,8 @@ public class CreateStudentAdminRequest {
     @Email(message = "Email must be valid")
     private String email;
 
+    @NotBlank(message = "Initial password is required")
+    @jakarta.validation.constraints.Size(min = 8, max = 72, message = "Use 8 to 72 characters")
     private String password;
 
     @NotBlank(message = "Department is required")

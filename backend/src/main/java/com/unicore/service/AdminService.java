@@ -149,9 +149,11 @@ public class AdminService {
             throw new BadRequestException("Department '" + cleanDept + "' is inactive.");
         }
 
-        String rawPassword = (request.getPassword() != null && !request.getPassword().trim().isEmpty())
-                ? request.getPassword().trim()
-                : "UniCore@2026";
+        String rawPassword = request.getPassword();
+        if (rawPassword == null || rawPassword.isBlank() || rawPassword.length() < 8
+                || rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Use at least 8 characters and at most 72 UTF-8 bytes.");
+        }
 
         User user = new User();
         user.setName(request.getName().trim());
@@ -323,9 +325,11 @@ public class AdminService {
             throw new BadRequestException("Department '" + cleanDept + "' is inactive.");
         }
 
-        String rawPassword = (request.getPassword() != null && !request.getPassword().trim().isEmpty())
-                ? request.getPassword().trim()
-                : "UniCore@2026";
+        String rawPassword = request.getPassword();
+        if (rawPassword == null || rawPassword.isBlank() || rawPassword.length() < 8
+                || rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Use at least 8 characters and at most 72 UTF-8 bytes.");
+        }
 
         User user = new User();
         user.setName(request.getName().trim());

@@ -6,8 +6,21 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const [risk, setRisk] = useState(null);
+
   useEffect(() => {
+    let active = true;
     loadCourses();
+    async function loadRisk() {
+      try {
+        const overview = await api.getFacultyRiskOverview();
+        if (active) setRisk(overview ?? {});
+      } catch {
+        if (active) setRisk({});
+      }
+    }
+    loadRisk();
+    return () => { active = false; };
   }, []);
 
   const loadCourses = async () => {
@@ -39,7 +52,7 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
   }
 
   const totalCourses = courses.length;
-  const totalStudents = courses.reduce((acc, c) => acc + (c.enrolledStudentsCount || 0), 0);
+  const totalEnrollments = courses.reduce((acc, c) => acc + (c.enrolledStudentsCount || 0), 0);
   const facultyId = currentUser?.facultyProfile?.facultyId || 'Faculty';
 
   const handleOpenRoster = (courseId) => {
@@ -66,20 +79,14 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
       <div className="page-header-row" style={{ marginBottom: '1.5rem' }}>
         <div>
           <h1 className="student-page-title" style={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
-            Welcome back, {currentUser?.name || 'Professor Deviss'}!
+            Welcome back, {currentUser?.name || 'Professor'}!
           </h1>
           <p className="student-page-subtitle" style={{ fontSize: '0.95rem', marginTop: '0.35rem', color: 'var(--text-secondary)' }}>
-            Department: <strong>{currentUser?.department || 'BCA'}</strong> &bull; Faculty ID: <strong>{facultyId}</strong> &bull; Role: <strong>Instructor</strong>
+            Department: <strong>{currentUser?.department || '—'}</strong> &bull; Faculty ID: <strong>{facultyId}</strong> &bull; Role: <strong>Instructor</strong>
           </p>
-        </div>
-        <div className="academic-badge" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}>
-          <span>Active Session</span>
-          <strong>2025–2026</strong>
         </div>
       </div>
 
-
-      {/* 4 Faceted Metric Polygons matching Top-Right of Reference Image */}
       <div className="hud-hex-grid" style={{ marginBottom: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
         {/* Total Courses - Teaching */}
         <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('courses')} style={{ cursor: 'pointer' }}>
@@ -90,34 +97,27 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
 
         {/* Total Students - Cyan */}
         <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('roster')} style={{ cursor: 'pointer' }}>
-          <div className="hud-hex-label">Total Students</div>
-          <div className="hud-hex-value">{totalStudents}</div>
-          <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Enrolled Roster</div>
+          <div className="hud-hex-label">Course Enrollments</div>
+          <div className="hud-hex-value">{totalEnrollments}</div>
+          <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Across courses</div>
         </div>
 
-        {/* High Risk - Crimson */}
-        <div className="hud-hex-card hud-hex-crimson" onClick={() => onNavigate('risk')} style={{ cursor: 'pointer' }}>
-          <div className="hud-hex-label">High Risk</div>
-          <div className="hud-hex-value" style={{ color: 'var(--cyber-crimson)' }}>18</div>
-          <div className="hud-hex-subtext" style={{ color: '#fca5a5' }}>Immediate Action</div>
-        </div>
-
-        {/* Medium Risk - Amber */}
-        <div className="hud-hex-card hud-hex-amber" onClick={() => onNavigate('risk')} style={{ cursor: 'pointer' }}>
-          <div className="hud-hex-label">Medium Risk</div>
-          <div className="hud-hex-value" style={{ color: 'var(--cyber-amber)' }}>42</div>
-          <div className="hud-hex-subtext" style={{ color: '#fde68a' }}>Monitoring Required</div>
-        </div>
-
-        {/* Low Risk - Emerald */}
-        <div className="hud-hex-card hud-hex-emerald" onClick={() => onNavigate('risk')} style={{ cursor: 'pointer' }}>
-          <div className="hud-hex-label">Low Risk</div>
-          <div className="hud-hex-value" style={{ color: 'var(--cyber-emerald)' }}>60</div>
-          <div className="hud-hex-subtext" style={{ color: '#86efac' }}>Satisfactory Pace</div>
-        </div>
+        {[
+          ['High Risk', 'highRiskCount', 'crimson'],
+          ['Medium Risk', 'mediumRiskCount', 'amber'],
+          ['Low Risk', 'lowRiskCount', 'emerald'],
+        ].map(([label, field, tone]) => (
+          <button key={field} type="button" className={`hud-hex-card hud-hex-${tone}`}
+            aria-label={`${label} ${risk === null ? "loading" : risk[field] ?? "unavailable"}, view risk advisor`}
+            onClick={() => onNavigate('risk')}>
+            <span className="hud-hex-label">{label}</span>
+            <span className="hud-hex-value">{risk?.[field] ?? '—'}</span>
+            <span className="hud-hex-subtext">
+              {risk === null ? 'Loading…' : risk[field] == null ? 'Unavailable' : 'View risk advisor'}
+            </span>
+          </button>
+        ))}
       </div>
-
-
 
       {/* Quick Action Shortcuts */}
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1rem 1.25rem' }}>

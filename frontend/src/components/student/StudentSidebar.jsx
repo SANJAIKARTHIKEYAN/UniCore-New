@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { id: 'attendance', label: 'Attendance', icon: 'fact_check' },
   { id: 'academic', label: 'Academic Performance', icon: 'analytics' },
   { id: 'results', label: 'Semester Results', icon: 'history_edu' },
-  { id: 'advisor', label: 'AI Advisor', icon: 'smart_toy', badge: 'Gemini' },
+  { id: 'advisor', label: 'AI Advisor', icon: 'smart_toy' },
   { id: 'fees', label: 'Fees & Dues', icon: 'payments' },
   { id: 'documents', label: 'Documents', icon: 'folder_shared' },
   { id: 'notifications', label: 'Notifications', icon: 'notifications_active' },

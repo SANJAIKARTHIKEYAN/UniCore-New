@@ -1,6 +1,6 @@
 # UniCore: Smart Institutional ERP & Student Risk Analytics
 
-UniCore is an enterprise-grade university Enterprise Resource Planning (ERP) platform designed for higher education institutions. It unites academic administration (roster management, attendance tracking, assessment and grading workflows) with offline machine learning to provide early student risk detection, proactive academic interventions, and an explainable AI Advisor.
+UniCore is a university Enterprise Resource Planning (ERP) platform designed for higher education institutions. It unites academic administration (roster management, attendance tracking, assessment and grading workflows) with offline machine learning to provide early student risk detection, proactive academic interventions, and an explainable AI Advisor.
 
 ---
 
@@ -21,7 +21,7 @@ UniCore Platform
 │
 ├── Database Layer (MySQL 8.0+ / H2 In-Memory for Testing)
 │   ├── 15 Normalized Relational Tables
-│   └── Automated Seed Data (Departments, Admin, 25 Demo Students, 10 Demo Faculty)
+│   └── Optional Sample Data (Departments, Admin, 25 Demo Students, 10 Demo Faculty)
 │
 └── ML Intelligence Core (ML/) [VERIFIED & PRESERVED]
     ├── random_forest_model.pkl (Full-term holistic risk classifier)
@@ -67,121 +67,64 @@ UniCore Platform
 
 | Layer | Technology |
 | :--- | :--- |
-| **Backend** | Java 25 / Spring Boot 3.4.3, Spring Data JPA, Spring Security, JWT (jjwt 0.12.6), Maven |
+| **Backend** | Java 17+ / Spring Boot 3.4.3, Spring Data JPA, Spring Security, JWT (jjwt 0.12.6), Maven |
 | **Frontend** | React 18, Vite 6.4.3, Vitest, Testing Library, Vanilla CSS Design System |
 | **Database** | MySQL 8.0+ (Production) / H2 In-Memory (Automated Integration Tests) |
 | **ML Runtime** | Python 3 (pandas, scikit-learn, joblib) |
 
 ---
 
-## 📋 Prerequisites
+## Local setup
 
-Ensure the following tools are installed on your workstation:
-1. **JDK 17 or higher** (JDK 25 recommended)
-2. **Node.js 18+** & `npm`
-3. **Python 3.10+** (with `joblib`, `pandas`, `scikit-learn` installed)
-4. **MySQL Server 8.0+** (running on `localhost:3306`)
+Use a full JDK 17 or 21, Node.js 24, Python 3.12 with pandas, joblib and scikit-learn 1.9.0, and MySQL 8.4. The frontend expects the backend on loopback port 8080.
 
----
+### 1. Prepare a fresh database
 
-## ⚙️ Installation & Setup
+Use an isolated development instance. Run `database/schema.sql` once against a new database with a database administrator account. It creates `unicore_db`, 15 tables and five departments. Spring can update tables at startup. Avoid pointing the app at a database containing records you need to preserve.
 
-### 1. Database Setup (MySQL)
-Execute the database initialization script located at `database/schema.sql`:
-```bash
-mysql -u root -p < database/schema.sql
-```
-This creates `unicore_db`, sets up all 15 tables, and seeds configurable departments, approved student/faculty rosters, and the default system administrator.
+### 2. Configure the backend
 
-### 2. Backend Configuration
-The backend configuration is managed via `backend/src/main/resources/application.properties` with environment variable overrides:
+Use `.env.example` as a checklist in your IDE or shell. Spring reads environment variables directly. Never paste real secrets into the repository. Set the following values before starting the backend.
 
-| Property | Environment Variable | Default Value |
-| :--- | :--- | :--- |
-| Server Port | `PORT` | `8080` |
-| JDBC URL | `SPRING_DATASOURCE_URL` | `jdbc:mysql://localhost:3306/unicore_db...` |
-| DB Username | `SPRING_DATASOURCE_USERNAME`| `root` |
-| DB Password | `SPRING_DATASOURCE_PASSWORD`| *(empty)* |
-| JWT Secret | `JWT_SECRET` | *(pre-configured 256-bit secret)* |
-| Python Path | `PYTHON_PATH` | `python` |
-| Model Dir | `ML_MODEL_DIR` | `../ML/models` |
+| Variable | Purpose |
+| --- | --- |
+| `SPRING_DATASOURCE_URL` | Local MySQL JDBC URL from the template |
+| `SPRING_DATASOURCE_USERNAME` | Database user scoped to this development database |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `JWT_SECRET` | Independently generated random value, for example the hex encoding of 32 random bytes |
+| `ADMIN_EMAIL` | Initial administrator email, defaulting to admin@unicore.edu |
+| `ADMIN_PASSWORD` | Unique private password for first creation. Existing accounts retain their passwords and status |
+| `PYTHON_PATH` | Python executable with the ML dependencies installed |
 
-To run the backend:
-```bash
+Rotate any previously exposed database and signing credentials before use. Existing accounts created with historical defaults need a separate password change. Changing a seed variable does not update an existing account.
+
+### 3. Choose a data mode
+
+By default, the backend creates an initial administrator without sample student records. For a private demo on an empty database, set `SEED_SAMPLE_DATA=true` to add the sample roster, courses, announcements and synthetic academic records. Set `SEED_DEMO_ACCOUNTS=true` as well, and supply unique `DEMO_STUDENT_PASSWORD` and `DEMO_FACULTY_PASSWORD` values for the two demo logins. The accounts are `bca.stu001@unicore.edu` and `bca.fac001@unicore.edu`. Use a separate database for each mode. Turning these flags off does not delete existing demo records.
+
+The Fees page is read-only by default. Only configure `VITE_OFFICIAL_PAYMENT_URL` in the frontend build environment after the university confirms its HTTPS payment destination. A configured link displays its host and opens outside UniCore.
+
+The advisor uses local rules by default. External AI requires explicit opt-in via `EXTERNAL_AI_ENABLED=true` and a provider key. External requests can include academic context and chat content. Leave this disabled for private data. Risk predictions may use baseline values for missing assessments.
+
+### 4. Start both services
+
+In a Windows terminal with the backend environment configured, run the following from the project root.
+
+```powershell
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
-Backend starts on `http://localhost:8080`.
 
-### 3. Frontend Setup
-```bash
+In another terminal at the project root, run the following.
+
+```powershell
 cd frontend
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
-Frontend development server starts on `http://localhost:5173`.
 
----
+Open http://localhost:5173. Choose your role and enter the corresponding email and password. Use the default local binding for development.
 
-## 🔐 Default Credentials & Demo Accounts
+## Verification
 
-### 1. System Administrator
-- **Email**: `admin@unicore.edu`
-- **Password**: `Admin@UniCore2026`
-- **Role**: `ADMIN`
-
-### 2. Approved Faculty (Self-Registration or Seed)
-- **ID**: `BCA-FAC-001`
-- **Email**: `bca.fac001@unicore.edu`
-- **Department**: BCA
-*(Self-register on the Login page using Faculty tab)*
-
-### 3. Approved Student (Self-Registration or Seed)
-- **ID**: `BCA-STU-001`
-- **Email**: `bca.stu001@unicore.edu`
-- **Name**: Sanjai Karthikeyan
-- **Department**: BCA (Semester 2)
-*(Self-register on the Login page using Student tab)*
-
----
-
-## 🧪 Testing & Verification
-
-### Run Backend Integration Test Suite (91 Tests)
-```bash
-cd backend
-.\mvnw.cmd test
-```
-*Executes all 91 tests across `UniCoreApplicationTests.java`, `AdvisorIntegrationTest.java`, and `GradingWorkflowIntegrationTest.java` covering authentication, student workflows, faculty grading, admin APIs, ML inference, and AI Advisor Q&A.*
-
-### Run Frontend Unit Test Suite (54 Tests)
-```bash
-cd frontend
-npm test -- --run
-```
-*Executes all 54 tests across 8 test suites (`StudentPortal`, `FacultyPortal`, `AdminPortal`, `AdminCourses`, `AdminDepartments`, `AdminFaculty`, `AdminStudents`, `StudentAssessments`) using Vitest.*
-
-### Build Production Bundles
-```bash
-# Frontend production bundle
-cd frontend
-npm run build
-
-# Backend compilation check
-cd backend
-.\mvnw.cmd test-compile
-```
-
----
-
-## 🛡️ Security & Integrity Highlights
-
-- **Role-Based Access Control**: Strict endpoint-level authorization using Spring Security `@PreAuthorize` and service-level ownership validation (Students cannot view peer records; Faculty can only access assigned courses).
-- **Process Isolation**: ML inference is executed via isolated `ProcessBuilder` calls with JSON streams and execution timeouts (no shell injection risk).
-- **Credential Hygiene**: Passwords are encrypted using BCrypt with salt rounds; credentials and tokens are never committed to version control.
-- **Zero ML Mutation Policy**: The `ML/` model artifacts and datasets are strictly read-only and immutably preserved.
-
----
-
-## 📄 License & Ownership
-UniCore University ERP platform is maintained for academic administration and intelligent student support.
+Run the backend suite from `backend` with `.\mvnw.cmd test`. The test profile uses an in-memory H2 database with separate fixtures. Run `npm test -- --maxWorkers=2` and `npm run build` from `frontend`. The trained models and datasets under `ML/` are read-only.

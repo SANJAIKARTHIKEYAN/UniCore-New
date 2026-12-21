@@ -446,13 +446,13 @@ export default function AdminStudents() {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="add-pwd">
-                  Initial Password (Optional)
+                  Initial Password *
                 </label>
                 <input
                   type="password"
                   id="add-pwd"
                   className="form-control"
-                  placeholder="Defaults to UniCore@2026"
+                  required minLength={8} maxLength={72} autoComplete="new-password" placeholder="At least 8 characters"
                   value={addForm.password}
                   onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
                 />

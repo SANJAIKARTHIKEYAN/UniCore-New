@@ -13,6 +13,9 @@ import java.util.List;
 @Service
 public class StudentDataInitializerService {
 
+    @org.springframework.beans.factory.annotation.Value("${unicore.demo.sample-data:false}")
+    private boolean sampleData;
+
     private final CourseRepository courseRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final AttendanceRecordRepository attendanceRecordRepository;
@@ -48,6 +51,7 @@ public class StudentDataInitializerService {
                 Enrollment enrollment = new Enrollment(user, c, sem, profile.getAdmissionYear());
                 enrollmentRepository.save(enrollment);
 
+                if (!sampleData) continue;
                 // 2. Seed realistic attendance records (15 dates)
                 long existingAttendance = attendanceRecordRepository.countByStudentIdAndCourseId(user.getId(), c.getId());
                 if (existingAttendance == 0) {
@@ -68,6 +72,7 @@ public class StudentDataInitializerService {
             }
         }
 
+        if (!sampleData) return;
         // 3. Fee records
         List<FeeRecord> existingFees = feeRecordRepository.findByStudentIdAndSemester(user.getId(), sem);
         if (existingFees.isEmpty()) {

@@ -12,6 +12,9 @@ import java.util.*;
 @Service
 public class FacultyDataInitializerService {
 
+    @org.springframework.beans.factory.annotation.Value("${unicore.demo.sample-data:false}")
+    private boolean sampleData;
+
     private final CourseRepository courseRepository;
 
     public FacultyDataInitializerService(CourseRepository courseRepository) {
@@ -20,7 +23,7 @@ public class FacultyDataInitializerService {
 
     @Transactional
     public void assignInitialCourses(User facultyUser, FacultyProfile profile) {
-        if (facultyUser == null || profile == null) {
+        if (!sampleData || facultyUser == null || profile == null) {
             return;
         }
 

@@ -37,6 +37,9 @@ public class AdvisorService {
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
 
+    @Value("${unicore.ai.external-enabled:false}")
+    private boolean externalEnabled;
+
     @Value("${unicore.ai.api-key:}")
     private String aiApiKey;
 
@@ -380,8 +383,7 @@ public class AdvisorService {
                     return externalResponse;
                 }
             } catch (Exception ex) {
-                logger.warn("External AI provider call failed ({}), falling back to UniCore Academic Rule Engine: {}",
-                        aiProvider, ex.getMessage());
+                logger.warn("External AI provider call failed. Using the local advisor.");
             }
         }
 
@@ -461,51 +463,8 @@ public class AdvisorService {
     }
 
     private String getEffectiveApiKey() {
-        if (aiApiKey != null && !aiApiKey.isBlank() && !aiApiKey.startsWith("${")) {
-            return aiApiKey.trim();
-        }
-        String envKey = System.getenv("GEMINI_API_KEY");
-        if (envKey != null && !envKey.isBlank()) {
-            return envKey.trim();
-        }
-        String sysProp = System.getProperty("GEMINI_API_KEY");
-        if (sysProp != null && !sysProp.isBlank()) {
-            return sysProp.trim();
-        }
-        String dotEnvKey = readFromDotEnvFile();
-        if (dotEnvKey != null && !dotEnvKey.isBlank()) {
-            return dotEnvKey.trim();
-        }
-        return null;
-    }
-
-    private String readFromDotEnvFile() {
-        List<java.nio.file.Path> potentialPaths = List.of(
-                java.nio.file.Paths.get(".env"),
-                java.nio.file.Paths.get("..", ".env"),
-                java.nio.file.Paths.get("backend", ".env")
-        );
-        for (java.nio.file.Path p : potentialPaths) {
-            try {
-                if (java.nio.file.Files.exists(p)) {
-                    List<String> lines = java.nio.file.Files.readAllLines(p);
-                    for (String line : lines) {
-                        String trimmed = line.trim();
-                        if (trimmed.startsWith("GEMINI_API_KEY=")) {
-                            String val = trimmed.substring("GEMINI_API_KEY=".length()).trim();
-                            if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'") && val.endsWith("'"))) {
-                                val = val.substring(1, val.length() - 1);
-                            }
-                            if (!val.isBlank() && !val.contains("YOUR_KEY")) {
-                                return val;
-                            }
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return null;
+        if (!externalEnabled || aiApiKey == null) return null;
+        return aiApiKey.trim();
     }
 
     private AdvisorQuestionResponse callExternalAiProvider(AdvisorOverviewDTO overview, Long studentId, String question, List<ChatMessageDTO> conversationHistory) {
@@ -604,9 +563,10 @@ public class AdvisorService {
 
             for (String modelName : modelsToTry) {
                 try {
-                    String url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + apiKey;
+                    String url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent";
                     HttpRequest request = HttpRequest.newBuilder()
                             .uri(URI.create(url))
+                            .header("x-goog-api-key", apiKey)
                             .header("Content-Type", "application/json")
                             .timeout(Duration.ofSeconds(10))
                             .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -635,14 +595,14 @@ public class AdvisorService {
                             }
                         }
                     } else {
-                        logger.warn("Gemini AI API model {} returned status {}: {}. Attempting fallback...", modelName, response.statusCode(), response.body());
+                        logger.warn("Gemini request returned status {}", response.statusCode());
                     }
                 } catch (Exception modelEx) {
-                    logger.warn("Exception during Gemini AI inference with model {}: {}", modelName, modelEx.getMessage());
+                    logger.warn("External advisor request failed.");
                 }
             }
         } catch (Exception ex) {
-            logger.warn("Exception during Gemini AI inference: {}", ex.getMessage());
+            logger.warn("External advisor request failed.");
         }
         return null;
     }
@@ -698,10 +658,10 @@ public class AdvisorService {
                     }
                 }
             } else {
-                logger.warn("OpenAI API returned non-200 status {}: {}", response.statusCode(), response.body());
+                logger.warn("OpenAI request returned status {}", response.statusCode());
             }
         } catch (Exception ex) {
-            logger.warn("Exception during OpenAI inference: {}", ex.getMessage());
+            logger.warn("External advisor request failed.");
         }
         return null;
     }

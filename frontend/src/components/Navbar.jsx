@@ -60,7 +60,7 @@ export default function Navbar({ currentUser, onLogout }) {
             >
               UNICORE
             </span>
-            <span
+            <span className="hide-on-mobile"
               style={{
                 fontSize: '0.68rem',
                 color: 'var(--text-muted)',
@@ -74,67 +74,20 @@ export default function Navbar({ currentUser, onLogout }) {
           </div>
         </div>
 
-        {/* Academic Year Badge */}
-        <div
-          className="hide-on-mobile"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            padding: '0.35rem 0.75rem',
-            borderRadius: '9999px',
-            background: 'rgba(99, 91, 255, 0.08)',
-            border: '1px solid rgba(99, 91, 255, 0.15)',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            color: 'var(--primary)',
-            marginLeft: '0.75rem',
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
-            calendar_month
-          </span>
-          <span>AY 2025–2026 Session</span>
-        </div>
       </div>
 
       {currentUser && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-          {/* Notifications Bell */}
-          <button
-            type="button"
-            style={{
-              position: 'relative',
-              width: '38px',
-              height: '38px',
-              borderRadius: '12px',
-              background: '#ffffff',
-              border: '1px solid rgba(226, 232, 240, 0.9)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-            }}
-            title="Notifications"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-              notifications
-            </span>
-            <span
-              style={{
-                position: 'absolute',
-                top: '7px',
-                right: '7px',
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: 'var(--accent-rose)',
-                border: '1.5px solid #ffffff',
-              }}
-            ></span>
-          </button>
+          {currentUser.role === 'STUDENT' && (
+            <button
+              className="btn btn-secondary btn-sm"
+              type="button"
+              aria-label="Notifications"
+              onClick={() => window.dispatchEvent(new Event('unicore:notifications'))}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">notifications</span>
+            </button>
+          )}
 
           {/* User Profile Chip */}
           <div
@@ -146,7 +99,7 @@ export default function Navbar({ currentUser, onLogout }) {
               borderLeft: '1px solid rgba(226, 232, 240, 0.8)',
             }}
           >
-            <div style={{ position: 'relative' }}>
+            <div className="hide-on-mobile" style={{ position: 'relative' }}>
               <div
                 style={{
                   width: '36px',
@@ -200,12 +153,13 @@ export default function Navbar({ currentUser, onLogout }) {
                 fontSize: '0.78rem',
                 borderRadius: '8px',
               }}
+              aria-label="Logout"
               onClick={onLogout}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
                 logout
               </span>
-              <span>Logout</span>
+              <span className="hide-on-mobile">Logout</span>
             </button>
           </div>
         </div>

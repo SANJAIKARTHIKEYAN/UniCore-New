@@ -92,84 +92,9 @@ VALUES
 ON DUPLICATE KEY UPDATE name=VALUES(name), active=VALUES(active);
 
 -- ==========================================================
--- Initial Admin Seed
--- ==========================================================
-INSERT INTO users (name, email, password_hash, role, department, status)
-SELECT 'System Administrator', 'admin@unicore.edu', '$2a$10$eE.l0w44q/R8l8d1BwXfQ.l32jN6/O/4V6hX1.0g0M5oE4W3Y3eWW', 'ADMIN', 'Administration', 'ACTIVE'
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'admin@unicore.edu');
+-- The backend creates the first administrator from ADMIN_PASSWORD.
+-- Sample rosters are available only through the optional demo initializer.
 
--- ==========================================================
--- 25 Demo Approved Students (5 per department)
--- ==========================================================
-INSERT INTO approved_students (student_id, name, college_email, department, admission_year, current_semester, active, is_registered)
-VALUES
-  -- 1. BCA
-  ('BCA-STU-001', 'Sanjai Karthikeyan', 'bca.stu001@unicore.edu', 'BCA', 2024, 2, TRUE, FALSE),
-  ('BCA-STU-002', 'Aravind Mohan', 'bca.stu002@unicore.edu', 'BCA', 2024, 1, TRUE, FALSE),
-  ('BCA-STU-003', 'Kavitha Sundar', 'bca.stu003@unicore.edu', 'BCA', 2023, 4, TRUE, FALSE),
-  ('BCA-STU-004', 'Deepak Raj', 'bca.stu004@unicore.edu', 'BCA', 2023, 3, TRUE, FALSE),
-  ('BCA-STU-005', 'Harini Vijay', 'bca.stu005@unicore.edu', 'BCA', 2022, 6, TRUE, FALSE),
-
-  -- 2. BSCS
-  ('BSCS-STU-001', 'Rahul Sharma', 'bscs.stu001@unicore.edu', 'BSCS', 2024, 2, TRUE, FALSE),
-  ('BSCS-STU-002', 'Sneha Patel', 'bscs.stu002@unicore.edu', 'BSCS', 2024, 1, TRUE, FALSE),
-  ('BSCS-STU-003', 'Karthik Raja', 'bscs.stu003@unicore.edu', 'BSCS', 2023, 4, TRUE, FALSE),
-  ('BSCS-STU-004', 'Divya Menon', 'bscs.stu004@unicore.edu', 'BSCS', 2023, 3, TRUE, FALSE),
-  ('BSCS-STU-005', 'Aditya Varma', 'bscs.stu005@unicore.edu', 'BSCS', 2022, 5, TRUE, FALSE),
-
-  -- 3. BCOM
-  ('BCOM-STU-001', 'Manoj Kumar', 'bcom.stu001@unicore.edu', 'BCOM', 2024, 2, TRUE, FALSE),
-  ('BCOM-STU-002', 'Pooja Hegde', 'bcom.stu002@unicore.edu', 'BCOM', 2024, 1, TRUE, FALSE),
-  ('BCOM-STU-003', 'Suresh Raina', 'bcom.stu003@unicore.edu', 'BCOM', 2023, 4, TRUE, FALSE),
-  ('BCOM-STU-004', 'Ananya Iyer', 'bcom.stu004@unicore.edu', 'BCOM', 2023, 3, TRUE, FALSE),
-  ('BCOM-STU-005', 'Vikas Gupta', 'bcom.stu005@unicore.edu', 'BCOM', 2022, 6, TRUE, FALSE),
-
-  -- 4. BBA
-  ('BBA-STU-001', 'Rohan Mehra', 'bba.stu001@unicore.edu', 'BBA', 2024, 2, TRUE, FALSE),
-  ('BBA-STU-002', 'Tara Singh', 'bba.stu002@unicore.edu', 'BBA', 2024, 1, TRUE, FALSE),
-  ('BBA-STU-003', 'Nikhil Joshi', 'bba.stu003@unicore.edu', 'BBA', 2023, 4, TRUE, FALSE),
-  ('BBA-STU-004', 'Ritu Sethi', 'bba.stu004@unicore.edu', 'BBA', 2023, 3, TRUE, FALSE),
-  ('BBA-STU-005', 'Gaurav Sen', 'bba.stu005@unicore.edu', 'BBA', 2022, 5, TRUE, FALSE),
-
-  -- 5. BSM
-  ('BSM-STU-001', 'Siddharth Raman', 'bsm.stu001@unicore.edu', 'BSM', 2024, 2, TRUE, FALSE),
-  ('BSM-STU-002', 'Meera Nair', 'bsm.stu002@unicore.edu', 'BSM', 2024, 1, TRUE, FALSE),
-  ('BSM-STU-003', 'Arun Prakash', 'bsm.stu003@unicore.edu', 'BSM', 2023, 4, TRUE, FALSE),
-  ('BSM-STU-004', 'Bhavna Jain', 'bsm.stu004@unicore.edu', 'BSM', 2023, 3, TRUE, FALSE),
-  ('BSM-STU-005', 'Kiran Roy', 'bsm.stu005@unicore.edu', 'BSM', 2022, 6, TRUE, FALSE)
-ON DUPLICATE KEY UPDATE name=VALUES(name), department=VALUES(department);
-
--- ==========================================================
--- 10 Demo Approved Faculty (2 per department)
--- ==========================================================
-INSERT INTO approved_faculties (faculty_id, name, college_email, department, active, is_registered)
-VALUES
-  -- 1. BCA
-  ('BCA-FAC-001', 'Dr. K. Sharma', 'bca.fac001@unicore.edu', 'BCA', TRUE, FALSE),
-  ('BCA-FAC-002', 'Prof. S. Ranganathan', 'bca.fac002@unicore.edu', 'BCA', TRUE, FALSE),
-
-  -- 2. BSCS
-  ('BSCS-FAC-001', 'Dr. Anita Desai', 'bscs.fac001@unicore.edu', 'BSCS', TRUE, FALSE),
-  ('BSCS-FAC-002', 'Prof. R. Balaji', 'bscs.fac002@unicore.edu', 'BSCS', TRUE, FALSE),
-
-  -- 3. BCOM
-  ('BCOM-FAC-001', 'Dr. P. Venkatraman', 'bcom.fac001@unicore.edu', 'BCOM', TRUE, FALSE),
-  ('BCOM-FAC-002', 'Prof. Sunita Aggarwal', 'bcom.fac002@unicore.edu', 'BCOM', TRUE, FALSE),
-
-  -- 4. BBA
-  ('BBA-FAC-001', 'Dr. Rajiv Singhania', 'bba.fac001@unicore.edu', 'BBA', TRUE, FALSE),
-  ('BBA-FAC-002', 'Prof. Nalini Swaminathan', 'bba.fac002@unicore.edu', 'BBA', TRUE, FALSE),
-
-  -- 5. BSM
-  ('BSM-FAC-001', 'Dr. T. S. Narayanan', 'bsm.fac001@unicore.edu', 'BSM', TRUE, FALSE),
-  ('BSM-FAC-002', 'Prof. Geetha Krishnan', 'bsm.fac002@unicore.edu', 'BSM', TRUE, FALSE)
-ON DUPLICATE KEY UPDATE name=VALUES(name), department=VALUES(department);
-
--- ==========================================================
--- Step 4: Student Module Tables
--- ==========================================================
-
--- 7. Courses (Institutional course catalog)
 CREATE TABLE IF NOT EXISTS courses (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     course_code VARCHAR(20) NOT NULL UNIQUE,

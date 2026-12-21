@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import Campus from '../components/Campus';
 import { api } from '../services/api';
 
 export default function AuthPage({ onAuthSuccess }) {
@@ -6,10 +7,9 @@ export default function AuthPage({ onAuthSuccess }) {
   const [selectedRole, setSelectedRole] = useState('student'); // 'student' | 'faculty' | 'admin'
 
   // Login form state
-  const [loginEmail, setLoginEmail] = useState('bca.stu001@unicore.edu');
-  const [loginPassword, setLoginPassword] = useState('Student@UniCore2026');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
 
   // Student registration form state
   const [studentId, setStudentId] = useState('');
@@ -21,32 +21,17 @@ export default function AuthPage({ onAuthSuccess }) {
   const [facultyEmail, setFacultyEmail] = useState('');
   const [facultyPassword, setFacultyPassword] = useState('');
 
-  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
 
-  useEffect(() => {
-    api.getDepartments()
-      .then((data) => setDepartments(data || []))
-      .catch(() => {});
-  }, []);
-
-  // Sync role tabs with email presets
   const handleRoleSelect = (role) => {
     setSelectedRole(role);
+    setShowPassword(false);
+    setLoginEmail('');
+    setLoginPassword('');
     setError(null);
     setSuccessMsg(null);
-    if (role === 'student') {
-      setLoginEmail('bca.stu001@unicore.edu');
-      setLoginPassword('Student@UniCore2026');
-    } else if (role === 'faculty') {
-      setLoginEmail('bca.fac001@unicore.edu');
-      setLoginPassword('Faculty@UniCore2026');
-    } else if (role === 'admin') {
-      setLoginEmail('admin@unicore.edu');
-      setLoginPassword('Admin@UniCore2026');
-    }
   };
 
   const handleLogin = async (e) => {
@@ -55,6 +40,10 @@ export default function AuthPage({ onAuthSuccess }) {
     setLoading(true);
     try {
       const data = await api.login(loginEmail, loginPassword);
+      if (data.user.role.toLowerCase() !== selectedRole) {
+        setError('Choose the role associated with this account.');
+        return;
+      }
       localStorage.setItem('unicore_token', data.token);
       onAuthSuccess(data.user);
     } catch (err) {
@@ -144,28 +133,8 @@ export default function AuthPage({ onAuthSuccess }) {
           </div>
         </div>
 
-        {/* Academic Session & Helpdesk */}
+        {/* Helpdesk */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div
-            className="hide-on-mobile"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.4rem 0.9rem',
-              borderRadius: '9999px',
-              background: '#ffffff',
-              border: '1px solid rgba(226, 232, 240, 0.9)',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              fontSize: '0.78rem',
-            }}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--primary)' }}>
-              calendar_month
-            </span>
-            <span style={{ fontWeight: 700, color: 'var(--on-surface)' }}>2025–2026 Session</span>
-          </div>
-
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -185,152 +154,35 @@ export default function AuthPage({ onAuthSuccess }) {
 
       {/* Main Focus: Large, Visually Dominant UniCore Authentication Card */}
       <main className="unicore-auth-body">
-        <div className="unicore-auth-card">
-          {/* Prominent Logo & Heading Section */}
-          <div style={{ textAlign: 'center', marginBottom: '2.25rem' }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem',
-                position: 'relative',
-              }}
-            >
-              <img
-                src="/unicore-logo.png"
-                alt="UniCore Logo"
-                style={{
-                  width: '96px',
-                  height: '96px',
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 10px 24px rgba(99, 91, 255, 0.35))',
-                }}
-              />
+        <div className="access-frame">
+          <aside className="campus-panel">
+            <div className="campus-copy">
+              <h1>Welcome to<br />UniCore</h1>
+              <p>Your university, in one place.</p>
             </div>
-
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '2.6rem',
-                fontWeight: 800,
-                color: 'var(--on-surface)',
-                letterSpacing: '-0.03em',
-                lineHeight: 1.15,
-                marginBottom: '0.65rem',
-              }}
-            >
-              Welcome to{' '}
-              <span
-                style={{
-                  background: 'linear-gradient(135deg, #493ee5, #0d50d5, #b1006a)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                UniCore
-              </span>
-            </h1>
-            <p
-              style={{
-                fontSize: '1.05rem',
-                color: 'var(--text-secondary)',
-                margin: 0,
-                lineHeight: 1.5,
-                fontWeight: 500,
-              }}
-            >
-              Sign in to access your university dashboard and services.
-            </p>
-          </div>
-
-          {/* Mode Switcher Tabs */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '1rem',
-              marginBottom: '2rem',
-              borderBottom: '1px solid rgba(226, 232, 240, 0.85)',
-              paddingBottom: '0.65rem',
-            }}
-          >
-            <button
-              type="button"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: '0.5rem 0.85rem',
-                fontSize: '0.95rem',
-                fontWeight: activeTab === 'login' ? 700 : 500,
-                color: activeTab === 'login' ? 'var(--primary)' : 'var(--text-secondary)',
-                borderBottom: activeTab === 'login' ? '2.5px solid var(--primary)' : '2.5px solid transparent',
-                cursor: 'pointer',
-                transition: 'var(--transition)',
-              }}
-              onClick={() => {
-                setActiveTab('login');
-                setError(null);
-                setSuccessMsg(null);
-              }}
-            >
-              Portal Login
-            </button>
-            <button
-              type="button"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: '0.5rem 0.85rem',
-                fontSize: '0.95rem',
-                fontWeight: activeTab === 'student' ? 700 : 500,
-                color: activeTab === 'student' ? 'var(--primary)' : 'var(--text-secondary)',
-                borderBottom: activeTab === 'student' ? '2.5px solid var(--primary)' : '2.5px solid transparent',
-                cursor: 'pointer',
-                transition: 'var(--transition)',
-              }}
-              onClick={() => {
-                setActiveTab('student');
-                setError(null);
-                setSuccessMsg(null);
-              }}
-            >
-              Student Activation
-            </button>
-            <button
-              type="button"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: '0.5rem 0.85rem',
-                fontSize: '0.95rem',
-                fontWeight: activeTab === 'faculty' ? 700 : 500,
-                color: activeTab === 'faculty' ? 'var(--primary)' : 'var(--text-secondary)',
-                borderBottom: activeTab === 'faculty' ? '2.5px solid var(--primary)' : '2.5px solid transparent',
-                cursor: 'pointer',
-                transition: 'var(--transition)',
-              }}
-              onClick={() => {
-                setActiveTab('faculty');
-                setError(null);
-                setSuccessMsg(null);
-              }}
-            >
-              Faculty Registration
-            </button>
-          </div>
+            <Campus />
+          </aside>
+          <div className="unicore-auth-card">
+            <h2>{activeTab === 'login' ? 'Sign in' : activeTab === 'student' ? 'Activate your account' : 'Faculty registration'}</h2>
+            <div className="access-tabs">
+              {['login', 'student', 'faculty'].map((tab, i) => (
+                <button key={tab} type="button" aria-pressed={activeTab === tab}
+                  onClick={() => { setActiveTab(tab); setError(null); setSuccessMsg(null); }}>
+                  {['Portal Login', 'Student Activation', 'Faculty Registration'][i]}
+                </button>
+              ))}
+            </div>
 
           {/* Feedback Alerts */}
           {error && (
-            <div className="alert alert-danger" style={{ marginBottom: '1.5rem', fontSize: '0.9rem', padding: '0.85rem 1.15rem' }}>
+            <div role="alert" className="alert alert-danger" style={{ marginBottom: '1.5rem', fontSize: '0.9rem', padding: '0.85rem 1.15rem' }}>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>error</span>
               <span>{error}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="alert alert-success" style={{ marginBottom: '1.5rem', fontSize: '0.9rem', padding: '0.85rem 1.15rem' }}>
+            <div role="status" className="alert alert-success" style={{ marginBottom: '1.5rem', fontSize: '0.9rem', padding: '0.85rem 1.15rem' }}>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>check_circle</span>
               <span>{successMsg}</span>
             </div>
@@ -339,115 +191,21 @@ export default function AuthPage({ onAuthSuccess }) {
           {/* PORTAL LOGIN VIEW */}
           {activeTab === 'login' && (
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-              {/* Scaled Role Selector Tabs */}
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    marginBottom: '0.65rem',
-                  }}
-                >
-                  Select University Role
-                </label>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '0.75rem',
-                    padding: '0.35rem',
-                    background: 'rgba(241, 245, 249, 0.8)',
-                    borderRadius: '16px',
-                    border: '1px solid rgba(226, 232, 240, 0.9)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      padding: '0.85rem 0.5rem',
-                      borderRadius: '12px',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.925rem',
-                      fontWeight: selectedRole === 'student' ? 800 : 600,
-                      background: selectedRole === 'student' ? '#ffffff' : 'transparent',
-                      color: selectedRole === 'student' ? 'var(--primary)' : 'var(--text-secondary)',
-                      boxShadow: selectedRole === 'student' ? '0 4px 12px rgba(99, 91, 255, 0.15)' : 'none',
-                      transition: 'var(--transition)',
-                    }}
-                    onClick={() => handleRoleSelect('student')}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-                      school
+              <div className="role-switch" role="group" aria-label="University role">
+                {['student', 'faculty', 'admin'].map((role, i) => (
+                  <button type="button" key={role} aria-pressed={role === selectedRole}
+                    onClick={() => role !== selectedRole && handleRoleSelect(role)}>
+                    <span aria-hidden="true" className="material-symbols-outlined">
+                      {['school', 'co_present', 'admin_panel_settings'][i]}
                     </span>
-                    <span>Student</span>
+                    {['Student', 'Faculty', 'Admin'][i]}
                   </button>
-
-                  <button
-                    type="button"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      padding: '0.85rem 0.5rem',
-                      borderRadius: '12px',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.925rem',
-                      fontWeight: selectedRole === 'faculty' ? 800 : 600,
-                      background: selectedRole === 'faculty' ? '#ffffff' : 'transparent',
-                      color: selectedRole === 'faculty' ? 'var(--secondary)' : 'var(--text-secondary)',
-                      boxShadow: selectedRole === 'faculty' ? '0 4px 12px rgba(13, 80, 213, 0.15)' : 'none',
-                      transition: 'var(--transition)',
-                    }}
-                    onClick={() => handleRoleSelect('faculty')}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-                      groups
-                    </span>
-                    <span>Faculty &amp; Staff</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      padding: '0.85rem 0.5rem',
-                      borderRadius: '12px',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.925rem',
-                      fontWeight: selectedRole === 'admin' ? 800 : 600,
-                      background: selectedRole === 'admin' ? '#ffffff' : 'transparent',
-                      color: selectedRole === 'admin' ? 'var(--tertiary)' : 'var(--text-secondary)',
-                      boxShadow: selectedRole === 'admin' ? '0 4px 12px rgba(177, 0, 106, 0.15)' : 'none',
-                      transition: 'var(--transition)',
-                    }}
-                    onClick={() => handleRoleSelect('admin')}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-                      admin_panel_settings
-                    </span>
-                    <span>Admin</span>
-                  </button>
-                </div>
+                ))}
               </div>
 
-              {/* Institutional Email / Username Field */}
+              {/* Institutional email Field */}
               <div>
-                <label
+                <label htmlFor="loginEmail"
                   className="form-label"
                   style={{
                     display: 'block',
@@ -457,7 +215,7 @@ export default function AuthPage({ onAuthSuccess }) {
                     marginBottom: '0.5rem',
                   }}
                 >
-                  Institutional Email / Username
+                  Institutional email
                 </label>
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <span
@@ -472,8 +230,8 @@ export default function AuthPage({ onAuthSuccess }) {
                   >
                     alternate_email
                   </span>
-                  <input
-                    type="text"
+                  <input id="loginEmail"
+                    type="email" autoComplete="username"
                     className="form-input"
                     style={{
                       paddingLeft: '3.25rem',
@@ -496,7 +254,7 @@ export default function AuthPage({ onAuthSuccess }) {
               {/* Password Field */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <label
+                  <label htmlFor="loginPassword"
                     className="form-label"
                     style={{
                       fontSize: '0.925rem',
@@ -539,8 +297,8 @@ export default function AuthPage({ onAuthSuccess }) {
                   >
                     lock
                   </span>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
+                  <input id="loginPassword"
+                    autoComplete="current-password" type={showPassword ? 'text' : 'password'}
                     className="form-input"
                     style={{
                       paddingLeft: '3.25rem',
@@ -581,42 +339,6 @@ export default function AuthPage({ onAuthSuccess }) {
                 </div>
               </div>
 
-              {/* Meta Row: Keep Me Signed In + Passkey */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.25rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--on-surface)', fontWeight: 500 }}>
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ width: '18px', height: '18px', accentColor: 'var(--primary)', cursor: 'pointer' }}
-                  />
-                  <span>Keep me signed in for 30 days</span>
-                </label>
-                <button
-                  type="button"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--primary)',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => {
-                    setSuccessMsg(null);
-                    setError('Passkey authentication: Hardware key or WebAuthn is available via institutional SSO.');
-                  }}
-                >
-                  <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>
-                    passkey
-                  </span>
-                  <span>Use Passkey</span>
-                </button>
-              </div>
-
               {/* Large Primary CTA Submit Button */}
               <button
                 type="submit"
@@ -651,10 +373,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="studentId" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Student ID (Roll Number)
                 </label>
-                <input
+                <input id="studentId"
                   type="text"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -666,10 +388,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="studentEmail" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Official College Email
                 </label>
-                <input
+                <input id="studentEmail"
                   type="email"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -681,10 +403,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="studentPassword" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Choose Password (min 6 characters)
                 </label>
-                <input
+                <input id="studentPassword"
                   type="password"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -725,10 +447,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="facultyId" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Faculty ID
                 </label>
-                <input
+                <input id="facultyId"
                   type="text"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -740,10 +462,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="facultyEmail" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Official College Email
                 </label>
-                <input
+                <input id="facultyEmail"
                   type="email"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -755,10 +477,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </div>
 
               <div>
-                <label className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="facultyPassword" className="form-label" style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.4rem', display: 'block' }}>
                   Choose Password (min 6 characters)
                 </label>
-                <input
+                <input id="facultyPassword"
                   type="password"
                   className="form-input"
                   style={{ height: '3.5rem', fontSize: '1.05rem', borderRadius: '14px' }}
@@ -791,33 +513,6 @@ export default function AuthPage({ onAuthSuccess }) {
             </form>
           )}
 
-          {/* Security & Compliance Footer */}
-          <div
-            style={{
-              paddingTop: '1.75rem',
-              borderTop: '1px solid rgba(226, 232, 240, 0.85)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '1.75rem',
-              fontSize: '0.8rem',
-              color: 'var(--text-muted)',
-              marginTop: '2rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--secondary)' }}>
-                policy
-              </span>
-              <span style={{ fontWeight: 600 }}>FERPA &amp; UGC Compliant</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--primary)' }}>
-                encrypted
-              </span>
-              <span style={{ fontWeight: 600 }}>256-bit TLS Encrypted</span>
-            </div>
           </div>
         </div>
       </main>

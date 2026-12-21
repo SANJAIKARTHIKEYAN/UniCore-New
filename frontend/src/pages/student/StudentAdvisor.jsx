@@ -210,7 +210,7 @@ export default function StudentAdvisor() {
           </h1>
         </div>
         <p style={{ margin: '0 0 1.15rem', fontSize: '1rem', color: '#cbd5e1', fontWeight: 500 }}>
-          Grounded conversational advisory powered by official university telemetry & Google Gemini
+          Ask about your attendance, results and study priorities.
         </p>
 
         {/* Quick Suggested Prompt Chips */}

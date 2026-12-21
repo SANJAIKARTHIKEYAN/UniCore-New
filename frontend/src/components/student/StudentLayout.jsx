@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import StudentSidebar from './StudentSidebar';
 import StudentDashboard from '../../pages/student/StudentDashboard';
 import StudentProfile from '../../pages/student/StudentProfile';
@@ -12,6 +12,12 @@ import StudentNotifications from '../../pages/student/StudentNotifications';
 
 export default function StudentLayout({ currentUser, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  useEffect(() => {
+    const showNotifications = () => setActiveTab('notifications');
+    window.addEventListener('unicore:notifications', showNotifications);
+    return () => window.removeEventListener('unicore:notifications', showNotifications);
+  }, []);
 
   const renderPage = () => {
     switch (activeTab) {

@@ -90,13 +90,14 @@ describe('Admin Portal — Student Creation & Automatic Enrollment Tests', () =>
     fireEvent.change(screen.getByLabelText(/Student ID \/ Roll No \*/), { target: { value: 'BCA-STU-050' } });
     fireEvent.change(screen.getByLabelText(/Current Semester \*/), { target: { value: '1' } });
 
+    fireEvent.change(screen.getByLabelText(/Initial Password/), { target: { value: 'example-test-only' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Student' }));
 
     await waitFor(() => {
       expect(api.createAdminStudent).toHaveBeenCalledWith({
         name: 'Charlie Brown',
         email: 'charlie@unicore.edu',
-        password: '',
+        password: 'example-test-only',
         department: 'BCA',
         studentId: 'BCA-STU-050',
         admissionYear: expect.any(Number),
@@ -140,6 +141,7 @@ describe('Admin Portal — Student Creation & Automatic Enrollment Tests', () =>
     fireEvent.change(screen.getByLabelText(/Student ID \/ Roll No \*/), { target: { value: 'BCA-STU-099' } });
     fireEvent.change(screen.getByLabelText(/Current Semester \*/), { target: { value: '8' } });
 
+    fireEvent.change(screen.getByLabelText(/Initial Password/), { target: { value: 'example-test-only' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Student' }));
 
     await waitFor(() => {

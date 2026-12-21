@@ -16,6 +16,7 @@ import { api } from '../services/api';
 vi.mock('../services/api', () => ({
   api: {
     getStudentDashboard: vi.fn(),
+    getStudentAttendance: vi.fn().mockResolvedValue([]),
     getMyRisk: vi.fn(),
     getAdvisorOverview: vi.fn(),
     refreshAdvisor: vi.fn(),
@@ -213,6 +214,19 @@ describe('Student Portal & AI Advisor UI Tests', () => {
     expect(onTabChange).toHaveBeenCalledWith('advisor');
   });
 
+  it('keeps zero counts and missing data distinct when prediction fails', async () => {
+    api.getStudentDashboard.mockResolvedValueOnce({
+      ...mockDashboardData, enrolledCoursesCount: 0, overallAttendancePercent: null,
+    });
+    api.getMyRisk.mockRejectedValueOnce(new Error('offline'));
+    api.getStudentAttendance.mockResolvedValueOnce([]);
+    render(<StudentDashboard onNavigate={vi.fn()} currentUser={mockStudentUser} />);
+    expect(await screen.findByText('Risk prediction unavailable.')).toBeInTheDocument();
+    expect(screen.getByText('Enrolled courses').closest('button')).toHaveTextContent('0');
+    expect(screen.getByText('Attendance').closest('button')).toHaveTextContent('—');
+    expect(screen.queryByText(/Low Risk/)).not.toBeInTheDocument();
+  });
+
   it('renders student dashboard with academic metrics and ML early warning card', async () => {
     api.getStudentDashboard.mockResolvedValue(mockDashboardData);
     api.getMyRisk.mockResolvedValue(mockRiskData);
@@ -351,7 +365,7 @@ describe('Student Portal & AI Advisor UI Tests', () => {
     expect(screen.queryByText('Midterm Examination Schedule')).not.toBeInTheDocument();
   });
 
-  it('renders fee records and opens payment portal guidance and QR code modal', async () => {
+  it('renders the fee ledger without a payment destination by default', async () => {
     api.getStudentFees.mockResolvedValue(mockFees);
 
     render(<StudentFees />);
@@ -365,24 +379,21 @@ describe('Student Portal & AI Advisor UI Tests', () => {
     expect(screen.getByText('Outstanding Balance')).toBeInTheDocument();
     expect(screen.getAllByText(/8,000/).length).toBeGreaterThan(0);
 
-    // Click "Pay Fees Online" button -> opens configuration notice modal if not configured
-    const payOnlineBtn = screen.getByText('💳 Pay Fees Online');
-    fireEvent.click(payOnlineBtn);
+    expect(screen.getByText(/Online payments are unavailable/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Payment QR Code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
 
-    expect(screen.getAllByText(/Official University Payment Portal/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Gateway Configuration Notice/i)).toBeInTheDocument();
-
-    // Close portal modal
-    const closeBtn = screen.getByRole('button', { name: 'Close' });
-    fireEvent.click(closeBtn);
-
-    // Click "Pay via QR Code" -> opens QR payment modal
-    const qrBtn = screen.getByText('📱 Pay via QR Code');
-    fireEvent.click(qrBtn);
-
-    expect(screen.getByText('📱 Official Fee Payment QR')).toBeInTheDocument();
-    expect(screen.getByLabelText('Payment QR Code')).toBeInTheDocument();
-    expect(screen.getByText(/UniCore University Bursar/i)).toBeInTheDocument();
+  it('rejects a non-HTTPS fee portal without opening it', async () => {
+    vi.stubEnv('VITE_OFFICIAL_PAYMENT_URL', 'http://example.invalid/');
+    try {
+      api.getStudentFees.mockResolvedValue(mockFees);
+      render(<StudentFees />);
+      expect(await screen.findByText(/Online payments are unavailable/)).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('renders digital documents and opens document record modal without browser alert', async () => {

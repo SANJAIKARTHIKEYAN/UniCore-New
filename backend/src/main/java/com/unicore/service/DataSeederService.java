@@ -45,7 +45,10 @@ public class DataSeederService implements CommandLineRunner {
     @Value("${unicore.admin.department}")
     private String adminDepartment;
 
-    @Value("${unicore.demo.seed-accounts:true}")
+    @Value("${unicore.demo.sample-data:false}")
+    private boolean sampleData;
+
+    @Value("${unicore.demo.seed-accounts:false}")
     private boolean seedDemoAccounts;
 
     @Value("${unicore.demo.student.id:BCA-STU-001}")
@@ -54,7 +57,7 @@ public class DataSeederService implements CommandLineRunner {
     @Value("${unicore.demo.student.email:bca.stu001@unicore.edu}")
     private String demoStudentEmail;
 
-    @Value("${unicore.demo.student.password:Student@UniCore2026}")
+    @Value("${unicore.demo.student.password:}")
     private String demoStudentPassword;
 
     @Value("${unicore.demo.faculty.id:BCA-FAC-001}")
@@ -63,7 +66,7 @@ public class DataSeederService implements CommandLineRunner {
     @Value("${unicore.demo.faculty.email:bca.fac001@unicore.edu}")
     private String demoFacultyEmail;
 
-    @Value("${unicore.demo.faculty.password:Faculty@UniCore2026}")
+    @Value("${unicore.demo.faculty.password:}")
     private String demoFacultyPassword;
 
     public DataSeederService(DepartmentRepository departmentRepository,
@@ -101,8 +104,12 @@ public class DataSeederService implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        if (seedDemoAccounts && (!sampleData || demoStudentPassword.isBlank() || demoFacultyPassword.isBlank())) {
+            throw new IllegalStateException("Demo accounts require sample data and both demo passwords.");
+        }
         seedDepartments();
         seedAdmin();
+        if (!sampleData) return;
         seedApprovedStudents();
         seedApprovedFaculty();
         seedCourses();
@@ -111,17 +118,6 @@ public class DataSeederService implements CommandLineRunner {
         seedDemoFaculty();
         seedDataForRegisteredStudents();
         seedDataForRegisteredFaculty();
-        cleanupPlaceholderFacultyNames();
-    }
-
-    private void cleanupPlaceholderFacultyNames() {
-        List<User> faculties = userRepository.findByRole(Role.FACULTY);
-        for (User f : faculties) {
-            if (f.getName() != null && (f.getName().equalsIgnoreCase("gggggggg") || f.getName().matches("^(.)\\1{3,}$"))) {
-                f.setName("Dr. Academic Faculty");
-                userRepository.save(f);
-            }
-        }
     }
 
     private void seedDepartments() {
@@ -138,25 +134,19 @@ public class DataSeederService implements CommandLineRunner {
     }
 
     private void seedAdmin() {
-        userRepository.findByEmail(adminEmail).ifPresentOrElse(
-                admin -> {
-                    if (!passwordEncoder.matches(adminPassword, admin.getPasswordHash())) {
-                        admin.setPasswordHash(passwordEncoder.encode(adminPassword));
-                        admin.setStatus(UserStatus.ACTIVE);
-                        userRepository.save(admin);
-                    }
-                },
-                () -> {
-                    User admin = new User();
-                    admin.setName(adminName);
-                    admin.setEmail(adminEmail);
-                    admin.setPasswordHash(passwordEncoder.encode(adminPassword));
-                    admin.setRole(Role.ADMIN);
-                    admin.setDepartment(adminDepartment);
-                    admin.setStatus(UserStatus.ACTIVE);
-                    userRepository.save(admin);
-                }
-        );
+        // Bootstrap only. Restarts must preserve changed passwords and disabled accounts.
+        if (userRepository.findByEmail(adminEmail).isPresent()) return;
+        if (adminPassword.isBlank()) {
+            throw new IllegalStateException("Set ADMIN_PASSWORD to create the initial administrator.");
+        }
+        User admin = new User();
+        admin.setName(adminName);
+        admin.setEmail(adminEmail);
+        admin.setPasswordHash(passwordEncoder.encode(adminPassword));
+        admin.setRole(Role.ADMIN);
+        admin.setDepartment(adminDepartment);
+        admin.setStatus(UserStatus.ACTIVE);
+        userRepository.save(admin);
     }
 
     private void seedApprovedStudents() {
@@ -352,46 +342,26 @@ public class DataSeederService implements CommandLineRunner {
             return;
         }
 
-        userRepository.findByEmail(demoStudentEmail).ifPresentOrElse(
-                existingUser -> {
-                    if (!passwordEncoder.matches(demoStudentPassword, existingUser.getPasswordHash())) {
-                        existingUser.setPasswordHash(passwordEncoder.encode(demoStudentPassword));
-                        existingUser.setStatus(UserStatus.ACTIVE);
-                        userRepository.save(existingUser);
-                    }
-                    if (existingUser.getStudentProfile() == null) {
-                        StudentProfile profile = new StudentProfile();
-                        profile.setUser(existingUser);
-                        profile.setStudentId(approvedStudent.getStudentId());
-                        profile.setAdmissionYear(approvedStudent.getAdmissionYear());
-                        profile.setCurrentSemester(approvedStudent.getCurrentSemester());
-                        existingUser.setStudentProfile(profile);
-                        userRepository.save(existingUser);
-                    }
-                    approvedStudent.setRegistered(true);
-                    approvedStudentRepository.save(approvedStudent);
-                },
-                () -> {
-                    User user = new User();
-                    user.setName(approvedStudent.getName());
-                    user.setEmail(demoStudentEmail.trim().toLowerCase());
-                    user.setPasswordHash(passwordEncoder.encode(demoStudentPassword));
-                    user.setRole(Role.STUDENT);
-                    user.setDepartment(approvedStudent.getDepartment());
-                    user.setStatus(UserStatus.ACTIVE);
+        if (userRepository.findByEmail(demoStudentEmail).isPresent()) return;
+        User user = new User();
+        user.setName(approvedStudent.getName());
+        user.setEmail(demoStudentEmail.trim().toLowerCase());
+        user.setPasswordHash(passwordEncoder.encode(demoStudentPassword));
+        user.setRole(Role.STUDENT);
+        user.setDepartment(approvedStudent.getDepartment());
+        user.setStatus(UserStatus.ACTIVE);
 
-                    StudentProfile profile = new StudentProfile();
-                    profile.setUser(user);
-                    profile.setStudentId(approvedStudent.getStudentId());
-                    profile.setAdmissionYear(approvedStudent.getAdmissionYear());
-                    profile.setCurrentSemester(approvedStudent.getCurrentSemester());
-                    user.setStudentProfile(profile);
+        StudentProfile profile = new StudentProfile();
+        profile.setUser(user);
+        profile.setStudentId(approvedStudent.getStudentId());
+        profile.setAdmissionYear(approvedStudent.getAdmissionYear());
+        profile.setCurrentSemester(approvedStudent.getCurrentSemester());
+        user.setStudentProfile(profile);
 
-                    User savedUser = userRepository.save(user);
-                    approvedStudent.setRegistered(true);
-                    approvedStudentRepository.save(approvedStudent);
-                }
-        );
+        userRepository.save(user);
+        approvedStudent.setRegistered(true);
+        approvedStudentRepository.save(approvedStudent);
+
     }
 
     private void seedDemoFaculty() {
@@ -407,44 +377,25 @@ public class DataSeederService implements CommandLineRunner {
             return;
         }
 
-        userRepository.findByEmail(demoFacultyEmail).ifPresentOrElse(
-                existingUser -> {
-                    if (!passwordEncoder.matches(demoFacultyPassword, existingUser.getPasswordHash())) {
-                        existingUser.setPasswordHash(passwordEncoder.encode(demoFacultyPassword));
-                        existingUser.setStatus(UserStatus.ACTIVE);
-                        userRepository.save(existingUser);
-                    }
-                    if (existingUser.getFacultyProfile() == null) {
-                        FacultyProfile profile = new FacultyProfile();
-                        profile.setUser(existingUser);
-                        profile.setFacultyId(approvedFaculty.getFacultyId());
-                        profile.setDepartment(approvedFaculty.getDepartment());
-                        existingUser.setFacultyProfile(profile);
-                        userRepository.save(existingUser);
-                    }
-                    approvedFaculty.setRegistered(true);
-                    approvedFacultyRepository.save(approvedFaculty);
-                },
-                () -> {
-                    User user = new User();
-                    user.setName(approvedFaculty.getName());
-                    user.setEmail(demoFacultyEmail.trim().toLowerCase());
-                    user.setPasswordHash(passwordEncoder.encode(demoFacultyPassword));
-                    user.setRole(Role.FACULTY);
-                    user.setDepartment(approvedFaculty.getDepartment());
-                    user.setStatus(UserStatus.ACTIVE);
+        if (userRepository.findByEmail(demoFacultyEmail).isPresent()) return;
+        User user = new User();
+        user.setName(approvedFaculty.getName());
+        user.setEmail(demoFacultyEmail.trim().toLowerCase());
+        user.setPasswordHash(passwordEncoder.encode(demoFacultyPassword));
+        user.setRole(Role.FACULTY);
+        user.setDepartment(approvedFaculty.getDepartment());
+        user.setStatus(UserStatus.ACTIVE);
 
-                    FacultyProfile profile = new FacultyProfile();
-                    profile.setUser(user);
-                    profile.setFacultyId(approvedFaculty.getFacultyId());
-                    profile.setDepartment(approvedFaculty.getDepartment());
-                    user.setFacultyProfile(profile);
+        FacultyProfile profile = new FacultyProfile();
+        profile.setUser(user);
+        profile.setFacultyId(approvedFaculty.getFacultyId());
+        profile.setDepartment(approvedFaculty.getDepartment());
+        user.setFacultyProfile(profile);
 
-                    User savedUser = userRepository.save(user);
-                    approvedFaculty.setRegistered(true);
-                    approvedFacultyRepository.save(approvedFaculty);
-                }
-        );
+        userRepository.save(user);
+        approvedFaculty.setRegistered(true);
+        approvedFacultyRepository.save(approvedFaculty);
+
     }
 
     /**

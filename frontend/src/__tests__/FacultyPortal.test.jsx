@@ -136,6 +136,9 @@ describe('Faculty Portal Components & Shell (Parts 5.2 & 5.3)', () => {
   it('2. FacultyDashboard renders metrics and course overview', async () => {
     api.getMyAssignedCourses.mockResolvedValueOnce(mockAssignedCourses);
 
+    api.getFacultyRiskOverview.mockResolvedValueOnce({
+      highRiskCount: 0, mediumRiskCount: 1, lowRiskCount: 4,
+    });
     render(
       <FacultyDashboard
         onNavigate={vi.fn()}
@@ -149,6 +152,10 @@ describe('Faculty Portal Components & Shell (Parts 5.2 & 5.3)', () => {
     await waitFor(() => {
       expect(screen.getByText('Welcome back, Dr. K. Sharma!')).toBeInTheDocument();
     });
+
+    expect(await screen.findByRole('button', { name: /High Risk 0/ }, { timeout: 10000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Medium Risk 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Low Risk 4/ })).toBeInTheDocument();
 
     // 2 assigned courses, 3 + 2 = 5 total enrolled students
     expect(screen.getByText('2')).toBeInTheDocument();
