@@ -30,6 +30,7 @@ vi.mock('../services/api', () => ({
     calculateGrades: vi.fn(),
     getCourseGradeSummary: vi.fn(),
     getFacultyRiskOverview: vi.fn(),
+    getFacultyActiveStudents: vi.fn().mockResolvedValue({ activeStudents: null }),
     getCourseRisk: vi.fn(),
   },
 }));
@@ -136,6 +137,7 @@ describe('Faculty Portal Components & Shell (Parts 5.2 & 5.3)', () => {
   it('2. FacultyDashboard renders metrics and course overview', async () => {
     api.getMyAssignedCourses.mockResolvedValueOnce(mockAssignedCourses);
 
+    api.getFacultyActiveStudents.mockResolvedValueOnce({ activeStudents: 4 });
     api.getFacultyRiskOverview.mockResolvedValueOnce({
       highRiskCount: 0, mediumRiskCount: 1, lowRiskCount: 4,
     });
@@ -160,6 +162,7 @@ describe('Faculty Portal Components & Shell (Parts 5.2 & 5.3)', () => {
     // 2 assigned courses, 3 + 2 = 5 total enrolled students
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Active Students 4, view roster/i })).toBeInTheDocument();
     expect(screen.getByText('BCA101')).toBeInTheDocument();
     expect(screen.getByText('BCA201')).toBeInTheDocument();
   });

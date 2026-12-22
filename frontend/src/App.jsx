@@ -66,7 +66,7 @@ export default function App() {
           <AuthPage onAuthSuccess={handleAuthSuccess} />
         </div>
       ) : (
-        <div className="unicore-authenticated-app">
+        <div className="unicore-authenticated-app" data-portal={currentUser.role.toLowerCase()}>
           <Navbar currentUser={currentUser} onLogout={handleLogout} />
           <div className="unicore-viewport-wrapper">
             {isStudent ? (

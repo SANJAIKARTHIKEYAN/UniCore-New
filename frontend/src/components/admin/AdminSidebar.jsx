@@ -22,6 +22,7 @@ export default function AdminSidebar({ activeTab, onTabChange, currentUser }) {
     window.addEventListener('unicore:toggle-sidebar', handleToggle);
     return () => {
       window.removeEventListener('unicore:toggle-sidebar', handleToggle);
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
     };
   }, []);
 
@@ -179,6 +180,7 @@ export default function AdminSidebar({ activeTab, onTabChange, currentUser }) {
                   type="button"
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                   title={item.label}
                   aria-label={item.label}
                 >
@@ -259,6 +261,7 @@ export default function AdminSidebar({ activeTab, onTabChange, currentUser }) {
                       type="button"
                       className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                       onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                       title={item.label}
                       aria-label={item.label}
                     >

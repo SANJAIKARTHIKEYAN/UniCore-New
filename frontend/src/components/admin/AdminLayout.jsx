@@ -40,7 +40,7 @@ export default function AdminLayout({ currentUser, onLogout }) {
         currentUser={currentUser}
       />
       <main className="admin-portal-content student-portal-content">
-        {renderPage()}
+        <div className="portal-route" key={activeTab}>{renderPage()}</div>
       </main>
     </div>
   );

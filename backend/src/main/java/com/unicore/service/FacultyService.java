@@ -74,7 +74,7 @@ public class FacultyService {
     public List<FacultyCourseResponse> getMyAssignedCourses(UserPrincipal principal) {
         List<Course> courses = courseRepository.findByInstructorId(principal.getId());
         return courses.stream().map(c -> {
-            long enrolledCount = enrollmentRepository.countByCourseId(c.getId());
+            long enrolledCount = enrollmentRepository.findCurrentByCourseId(c.getId()).size();
             return new FacultyCourseResponse(
                     c.getId(),
                     c.getCourseCode(),
@@ -85,6 +85,11 @@ public class FacultyService {
                     (int) enrolledCount
             );
         }).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public long getActiveStudentCount(UserPrincipal principal) {
+        return enrollmentRepository.countCurrentStudentsForFaculty(principal.getId());
     }
 
     /**
@@ -102,7 +107,7 @@ public class FacultyService {
             }
         }
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<EnrolledStudentResponse> studentResponses = enrollments.stream().map(e -> {
             User studentUser = e.getStudent();
             StudentProfile sp = studentUser.getStudentProfile();
@@ -182,7 +187,7 @@ public class FacultyService {
             }
         }
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<AttendanceRecord> existingRecords = attendanceRecordRepository.findByCourseIdAndDate(courseId, date);
 
         Map<Long, AttendanceStatus> statusMap = existingRecords.stream()
@@ -213,7 +218,7 @@ public class FacultyService {
             }
         }
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         Map<Long, Enrollment> enrollmentMap = enrollments.stream()
                 .collect(Collectors.toMap(e -> e.getStudent().getId(), e -> e));
 
@@ -348,7 +353,7 @@ public class FacultyService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Assessment not found with id: " + assessmentId + " for course: " + courseId));
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<AssessmentMark> existingMarks = assessmentMarkRepository.findByAssessmentId(assessmentId);
         Map<Long, AssessmentMark> markMap = existingMarks.stream()
                 .collect(Collectors.toMap(m -> m.getStudent().getId(), m -> m));
@@ -390,7 +395,7 @@ public class FacultyService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Assessment not found with id: " + assessmentId + " for course: " + courseId));
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         Map<Long, Enrollment> enrollmentMap = enrollments.stream()
                 .collect(Collectors.toMap(e -> e.getStudent().getId(), e -> e, (e1, e2) -> e1));
 
@@ -479,7 +484,7 @@ public class FacultyService {
                     + "'. Create at least one assessment before calculating grades.");
         }
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<CourseSummaryResponse.StudentGradeSummary> summaries = new ArrayList<>();
 
         for (Enrollment enrollment : enrollments) {
@@ -564,7 +569,7 @@ public class FacultyService {
         }
 
         List<Assessment> assessments = assessmentRepository.findByCourseId(courseId);
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<CourseSummaryResponse.StudentGradeSummary> summaries = new ArrayList<>();
 
         for (Enrollment enrollment : enrollments) {

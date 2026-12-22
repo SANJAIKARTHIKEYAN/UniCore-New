@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/faculty")
@@ -46,6 +47,11 @@ public class FacultyController {
     public ResponseEntity<List<FacultyCourseResponse>> getMyCourses(@AuthenticationPrincipal UserPrincipal principal) {
         List<FacultyCourseResponse> response = facultyService.getMyAssignedCourses(principal);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me/active-students")
+    public ResponseEntity<Map<String, Long>> getActiveStudentCount(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(Map.of("activeStudents", facultyService.getActiveStudentCount(principal)));
     }
 
     @GetMapping("/courses/{id}/students")

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import CyberWaveChart from '../../components/common/CyberWaveChart';
 
 
 export default function AdminDashboard({ onNavigate, currentUser }) {
@@ -39,7 +38,7 @@ export default function AdminDashboard({ onNavigate, currentUser }) {
           value: Math.round(ds.percentage),
         }))
       : [
-          { label: 'Overall', value: attendance?.overallPercentage ? Math.round(attendance.overallPercentage) : 85 },
+          ...(attendance?.overallPercentage != null ? [{ label: 'Overall', value: Math.round(attendance.overallPercentage) }] : []),
         ];
 
   return (
@@ -85,41 +84,47 @@ export default function AdminDashboard({ onNavigate, currentUser }) {
         <>
           {/* Primary Metric Grid with Real Authoritative Institutional Data */}
           <div className="hud-hex-grid" style={{ marginBottom: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
-            <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('students')} style={{ cursor: 'pointer' }}>
-              <div className="hud-hex-label">Total Students</div>
-              <div className="hud-hex-value">{stats.totalStudents ?? 0}</div>
-              <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Enrolled Students</div>
-            </div>
+            <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('students')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">groups</span>
+              <div className="hud-hex-label">Active Students</div>
+              <div className="hud-hex-value">{stats.activeStudents ?? '—'}</div>
+              <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Currently enrolled</div>
+            </button>
 
-            <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('departments')} style={{ cursor: 'pointer' }}>
+            <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('departments')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">account_tree</span>
               <div className="hud-hex-label">Departments</div>
               <div className="hud-hex-value">{stats.totalDepartments ?? 0}</div>
               <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Operational Units</div>
-            </div>
+            </button>
 
-            <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('faculty')} style={{ cursor: 'pointer' }}>
+            <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('faculty')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">co_present</span>
               <div className="hud-hex-label">Faculty</div>
-              <div className="hud-hex-value">{stats.totalFaculty ?? 0}</div>
+              <div className="hud-hex-value">{stats.activeFaculty ?? '—'}</div>
               <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Active Instructors</div>
-            </div>
+            </button>
 
-            <div className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('courses')} style={{ cursor: 'pointer' }}>
+            <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('courses')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">menu_book</span>
               <div className="hud-hex-label">Catalog Courses</div>
               <div className="hud-hex-value" style={{ color: 'var(--cyber-cyan)' }}>{stats.totalCourses ?? 0}</div>
               <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Active Syllabus</div>
-            </div>
+            </button>
 
-            <div className="hud-hex-card hud-hex-emerald" onClick={() => onNavigate('enrollments')} style={{ cursor: 'pointer' }}>
+            <button type="button" className="hud-hex-card hud-hex-emerald" onClick={() => onNavigate('enrollments')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">school</span>
               <div className="hud-hex-label">Course Enrollments</div>
-              <div className="hud-hex-value" style={{ color: 'var(--cyber-emerald)' }}>{stats.totalEnrollments ?? 0}</div>
+              <div className="hud-hex-value" style={{ color: 'var(--cyber-emerald)' }}>{stats.currentEnrollments ?? '—'}</div>
               <div className="hud-hex-subtext" style={{ color: '#86efac' }}>Active Registrations</div>
-            </div>
+            </button>
 
-            <div className="hud-hex-card hud-hex-amber" onClick={() => onNavigate('reports')} style={{ cursor: 'pointer' }}>
+            <button type="button" className="hud-hex-card hud-hex-amber" onClick={() => onNavigate('reports')}>
+              <span className="material-symbols-outlined metric-symbol" aria-hidden="true">fact_check</span>
               <div className="hud-hex-label">Attendance Logs</div>
               <div className="hud-hex-value" style={{ color: 'var(--cyber-amber)' }}>{stats.totalAttendanceRecords ?? 0}</div>
               <div className="hud-hex-subtext" style={{ color: '#fde68a' }}>Verified Sessions</div>
-            </div>
+            </button>
           </div>
 
           {/* Secondary Metric Grid & Chart Area */}
@@ -127,20 +132,23 @@ export default function AdminDashboard({ onNavigate, currentUser }) {
             <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--on-surface)' }}>Institutional Attendance Trends</h3>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--on-surface)' }}>Department Attendance</h3>
                   <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                     {attendance?.overallPercentage != null
-                      ? `Aggregate verified attendance across academic departments (${attendance.overallPercentage}% institutional average)`
-                      : 'Aggregate verified attendance across academic departments'}
+                      ? `Recorded attendance across departments (${attendance.overallPercentage}% institutional average)`
+                      : 'Recorded attendance across departments'}
                   </p>
                 </div>
               </div>
               <div style={{ flex: 1, minHeight: '180px' }}>
-                <CyberWaveChart
-                  data={chartData}
-                  height={170}
-                  strokeColor="#00f2fe"
-                />
+                {chartData.length ? <div className="department-attendance-bars" aria-label="Attendance by department">
+                  {chartData.map(({ label, value }) => (
+                    <div className="course-progress" key={label}>
+                      <span>{label}</span><strong>{value}%</strong>
+                      <progress max="100" value={value} aria-label={label + ' attendance'} />
+                    </div>
+                  ))}
+                </div> : <p>No attendance records yet.</p>}
               </div>
             </div>
 
@@ -158,7 +166,7 @@ export default function AdminDashboard({ onNavigate, currentUser }) {
                 </div>
                 <div style={{ background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', padding: '0.6rem 0.75rem', borderRadius: '8px' }}>
                   <span style={{ color: 'var(--text-secondary)', display: 'block', fontWeight: 600 }}>Course Enrollments</span>
-                  <strong style={{ fontSize: '1.15rem', color: 'var(--secondary, #0d50d5)' }}>{stats.totalEnrollments ?? 0}</strong>
+                  <strong style={{ fontSize: '1.15rem', color: 'var(--secondary, #0d50d5)' }}>{stats.currentEnrollments ?? '—'}</strong>
                 </div>
                 <div style={{ background: 'rgba(241, 245, 249, 0.7)', border: '1px solid rgba(226, 232, 240, 0.8)', padding: '0.6rem 0.75rem', borderRadius: '8px' }}>
                   <span style={{ color: 'var(--text-secondary)', display: 'block', fontWeight: 600 }}>Attendance Logs</span>

@@ -78,12 +78,12 @@ public class AdminService {
         List<String> recentActivity = Arrays.asList(
                 "System initialized with " + totalDepartments + " operational academic departments.",
                 totalCourses + " active catalog courses registered in institutional syllabus.",
-                totalStudents + " enrolled students actively participating in ERP portals.",
-                totalFaculty + " faculty members managing course rosters and evaluation marks.",
+                totalStudents + " registered student accounts.",
+                totalFaculty + " registered faculty accounts.",
                 totalAssessments + " academic assessments configured across courses."
         );
 
-        return new AdminDashboardResponse(
+        AdminDashboardResponse response = new AdminDashboardResponse(
                 totalStudents,
                 totalFaculty,
                 totalCourses,
@@ -94,6 +94,10 @@ public class AdminService {
                 totalAttendanceRecords,
                 recentActivity
         );
+        response.setActiveStudents(enrollmentRepository.countCurrentStudents());
+        response.setActiveFaculty(userRepository.countByRoleAndStatus(Role.FACULTY, UserStatus.ACTIVE));
+        response.setCurrentEnrollments(enrollmentRepository.countCurrentEnrollments());
+        return response;
     }
 
     // ==========================================
@@ -245,6 +249,14 @@ public class AdminService {
         }
 
         User saved = userRepository.save(user);
+        if (profile != null && saved.getStatus() == UserStatus.ACTIVE
+                && (request.getCurrentSemester() != null || request.getDepartment() != null || request.getStatus() != null)) {
+            for (Course course : courseRepository.findByDepartmentAndSemester(saved.getDepartment(), profile.getCurrentSemester())) {
+                if (!enrollmentRepository.existsByStudentIdAndCourseId(saved.getId(), course.getId())) {
+                    enrollmentRepository.save(new Enrollment(saved, course, profile.getCurrentSemester(), profile.getAdmissionYear()));
+                }
+            }
+        }
         return mapToAdminStudentResponse(saved);
     }
 

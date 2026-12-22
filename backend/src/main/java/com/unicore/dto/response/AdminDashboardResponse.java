@@ -5,6 +5,16 @@ import java.util.List;
 public class AdminDashboardResponse {
 
     private long totalStudents;
+    private long activeStudents;
+    private long activeFaculty;
+    private long currentEnrollments;
+    public long getActiveStudents() { return activeStudents; }
+    public void setActiveStudents(long value) { activeStudents = value; }
+    public long getActiveFaculty() { return activeFaculty; }
+    public void setActiveFaculty(long value) { activeFaculty = value; }
+    public long getCurrentEnrollments() { return currentEnrollments; }
+    public void setCurrentEnrollments(long value) { currentEnrollments = value; }
+
     private long totalFaculty;
     private long totalCourses;
     private long totalEnrollments;

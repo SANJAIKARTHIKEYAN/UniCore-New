@@ -28,6 +28,9 @@ const mockAdminUser = {
 
 const mockAdminStats = {
   totalStudents: 25,
+  activeStudents: 25,
+  activeFaculty: 10,
+  currentEnrollments: 45,
   totalFaculty: 10,
   totalCourses: 35,
   activeEnrollments: 45,

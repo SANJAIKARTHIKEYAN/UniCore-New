@@ -127,15 +127,16 @@ public class AdvisorService {
         Integer semester = profile != null ? profile.getCurrentSemester() : null;
 
         // 1. Authoritative Cumulative Attendance: count Present and Late over Total
-        long totalAtt = attendanceRecordRepository.countByStudentId(studentId);
-        long presentAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.PRESENT);
-        long lateAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.LATE);
+        var currentAttendance = attendanceRecordRepository.findCurrentByStudentId(studentId);
+        long totalAtt = currentAttendance.size();
+        long presentAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT).count();
+        long lateAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.LATE).count();
         double overallAttendancePct = totalAtt > 0
                 ? Math.round(((double) (presentAtt + lateAtt) / totalAtt * 100.0) * 10.0) / 10.0
                 : 85.0;
 
         // 2. Fetch Enrollments & Courses
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(studentId);
         List<AssessmentMark> studentMarks = assessmentMarkRepository.findAll().stream()
                 .filter(m -> m.getStudent() != null && m.getStudent().getId().equals(studentId))
                 .toList();
@@ -264,7 +265,7 @@ public class AdvisorService {
             // Rule C: Pending or Unattempted Assessments
             List<Assessment> publishedAssessments = assessmentRepository.findByCourseId(c.getId());
             for (Assessment a : publishedAssessments) {
-                if (a == null) continue;
+                if (a == null || !a.isPublished()) continue;
                 boolean hasMark = cMarks.stream().anyMatch(m -> m.getAssessment() != null && a.getId().equals(m.getAssessment().getId()) && m.getMarksObtained() != null);
                 if (!hasMark) {
                     String cleanCourseName = sanitizeCourseName(c.getCourseName());
@@ -400,7 +401,7 @@ public class AdvisorService {
      */
     @Transactional(readOnly = true)
     public AdminAdvisorOverviewDTO generateAdminOverview() {
-        List<User> students = userRepository.findByRole(Role.STUDENT);
+        List<User> students = userRepository.findByRoleAndStatus(Role.STUDENT, UserStatus.ACTIVE);
         long highPriCount = 0;
         long medPriCount = 0;
         long lowPriCount = 0;
@@ -694,11 +695,12 @@ public class AdvisorService {
         sb.append("Semester: ").append(overview.getSemester() != null ? overview.getSemester() : "N/A").append("\n");
 
         // Attendance Breakdown
-        long totalAtt = attendanceRecordRepository.countByStudentId(studentId);
-        long presentAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.PRESENT);
-        long lateAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.LATE);
-        long absentAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.ABSENT);
-        sb.append(String.format(Locale.US, "Overall Cumulative Attendance: %.1f%% (Total Sessions: %d | Present: %d, Late: %d, Absent: %d) [Threshold: 75%%]\n",
+        var currentAttendance = attendanceRecordRepository.findCurrentByStudentId(studentId);
+        long totalAtt = currentAttendance.size();
+        long presentAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT).count();
+        long lateAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.LATE).count();
+        long absentAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.ABSENT).count();
+        sb.append(String.format(Locale.US, "Current Semester Attendance: %.1f%% (Total Sessions: %d | Present: %d, Late: %d, Absent: %d) [Threshold: 75%%]\n",
                 overview.getOverallAttendancePercent(), totalAtt, presentAtt, lateAtt, absentAtt));
 
         if (overview.getAverageMarksPercent() != null) {
@@ -706,7 +708,7 @@ public class AdvisorService {
         }
 
         // SGPA
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(studentId);
         Double sgpa = calculateSgpa(enrollments);
         if (sgpa != null) {
             sb.append("Current SGPA: ").append(String.format(Locale.US, "%.2f", sgpa)).append("\n");
@@ -797,13 +799,14 @@ public class AdvisorService {
         String riskCategory = overview.getRiskCategory() != null ? overview.getRiskCategory() : "Low Risk";
         int riskConf = (int) Math.round((overview.getRiskConfidence() != null ? overview.getRiskConfidence() : 0.75) * 100);
 
-        long totalAtt = attendanceRecordRepository.countByStudentId(studentId);
-        long presentAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.PRESENT);
-        long lateAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.LATE);
-        long absentAtt = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.ABSENT);
+        var currentAttendance = attendanceRecordRepository.findCurrentByStudentId(studentId);
+        long totalAtt = currentAttendance.size();
+        long presentAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT).count();
+        long lateAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.LATE).count();
+        long absentAtt = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.ABSENT).count();
 
         // Check for specific course query (e.g., "attendance in bca201", "bca201", etc.)
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(studentId);
         Enrollment matchingEnrollment = null;
         for (Enrollment e : enrollments) {
             if (e.getCourse() != null && q.contains(e.getCourse().getCourseCode().toLowerCase())) {

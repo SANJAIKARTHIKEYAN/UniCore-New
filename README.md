@@ -100,7 +100,32 @@ Rotate any previously exposed database and signing credentials before use. Exist
 
 ### 3. Choose a data mode
 
-By default, the backend creates an initial administrator without sample student records. For a private demo on an empty database, set `SEED_SAMPLE_DATA=true` to add the sample roster, courses, announcements and synthetic academic records. Set `SEED_DEMO_ACCOUNTS=true` as well, and supply unique `DEMO_STUDENT_PASSWORD` and `DEMO_FACULTY_PASSWORD` values for the two demo logins. The accounts are `bca.stu001@unicore.edu` and `bca.fac001@unicore.edu`. Use a separate database for each mode. Turning these flags off does not delete existing demo records.
+By default, the backend creates an initial administrator without sample student records. Choose a **disposable, local demo database** for any sample data.
+
+For the expanded UniCore demo, enable all three switches and configure private passwords:
+
+```powershell
+$env:SEED_SAMPLE_DATA = "true"
+$env:SEED_DEMO_ACCOUNTS = "true"
+$env:SEED_DEMO_COHORT = "true"
+# Set DEMO_STUDENT_PASSWORD and DEMO_FACULTY_PASSWORD to unique passwords.
+# Generate a separate random secret and keep it private:
+$env:DEMO_COHORT_SECRET = python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+On a clean demo database, this activates the existing 25 approved students and 10 faculty, adds 35 synthetic students and eight missing later-semester courses, and produces **60 students, 10 faculty, 45 courses and 90 current course enrollments** across five departments and six semesters. Each course has two current students and one assigned instructor. Attendance varies by student and course; fees and document records are synthetic, and grades are not fabricated.
+
+The original demo logins are still `bca.stu001@unicore.edu` and `bca.fac001@unicore.edu`, with the respective configured passwords. Other demo accounts use unique passwords derived from the separate cohort secret and their institutional ID. To retrieve a password on your own computer, run:
+
+```powershell
+python -c "import os,hmac,hashlib,base64; print(base64.urlsafe_b64encode(hmac.new(os.environ['DEMO_COHORT_SECRET'].encode(),input('Demo institutional ID: ').strip().encode(),hashlib.sha256).digest()).decode().rstrip('='))"
+```
+
+For example, use institutional ID `BCA-STU-002` with email `bca.stu002@unicore.edu` or `BCA-FAC-002` with email `bca.fac002@unicore.edu`. Keep the secret and generated passwords private. The secret must be at least 32 characters and distinct from the admin and original demo passwords. It is not a login password. Keep the same secret if you need to retrieve other demo passwords later.
+
+To retain the original one-student/one-faculty mode, leave `SEED_DEMO_COHORT=false`. Seed flags never remove records or reset existing passwords. Expanded seeding only activates matching built-in identities; inactive or conflicting records are skipped, and existing teacher assignments are preserved. Run it only on a known synthetic database, then disable seed flags for normal use. On a previously edited demo database, counts may differ because records are preserved. Never activate demo accounts against a real university database.
+
+The faculty dashboard distinguishes unique active students from their registrations across courses. Current teaching rosters include active students matching the course department and semester; historical enrollments are retained for results and administrative records.
 
 The Fees page is read-only by default. Only configure `VITE_OFFICIAL_PAYMENT_URL` in the frontend build environment after the university confirms its HTTPS payment destination. A configured link displays its host and opens outside UniCore.
 

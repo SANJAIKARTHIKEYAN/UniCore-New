@@ -84,6 +84,7 @@ export const api = {
   // Faculty Endpoints
   getMyFacultyProfile: () => request('/faculty/me/profile'),
   getMyAssignedCourses: () => request('/faculty/me/courses'),
+  getFacultyActiveStudents: () => request('/faculty/me/active-students'),
   getCourseRoster: (courseId) => request(`/faculty/courses/${courseId}/students`),
   getCourseAttendance: (courseId, date) =>
     request(`/faculty/courses/${courseId}/attendance?date=${date}`),

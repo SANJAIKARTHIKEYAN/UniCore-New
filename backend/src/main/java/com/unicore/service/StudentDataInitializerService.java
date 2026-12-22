@@ -36,7 +36,7 @@ public class StudentDataInitializerService {
 
     @Transactional
     public void initializeStudentData(User user, StudentProfile profile) {
-        if (user == null || profile == null) {
+        if (user == null || profile == null || user.getRole() != Role.STUDENT || user.getStatus() != UserStatus.ACTIVE) {
             return;
         }
 
@@ -46,8 +46,7 @@ public class StudentDataInitializerService {
         // 1. Enroll in courses for current semester
         List<Course> semCourses = courseRepository.findByDepartmentAndSemester(dept, sem);
         for (Course c : semCourses) {
-            if (!enrollmentRepository.existsByStudentIdAndCourseIdAndSemesterAndAcademicYear(
-                    user.getId(), c.getId(), sem, profile.getAdmissionYear())) {
+            if (!enrollmentRepository.existsByStudentIdAndCourseId(user.getId(), c.getId())) {
                 Enrollment enrollment = new Enrollment(user, c, sem, profile.getAdmissionYear());
                 enrollmentRepository.save(enrollment);
 
@@ -60,9 +59,12 @@ public class StudentDataInitializerService {
                     for (int i = 0; i < 15; i++) {
                         LocalDate classDate = startDate.plusDays(i * 2L);
                         AttendanceStatus status = AttendanceStatus.PRESENT;
-                        if (i % 7 == 0) {
+                        int variation = Math.floorMod(profile.getStudentId().hashCode(), 5);
+                        int absentEvery = 4 + variation * 2;
+                        int offset = Math.floorMod(c.getCourseCode().hashCode() + variation, absentEvery);
+                        if ((i + offset) % absentEvery == 0) {
                             status = AttendanceStatus.ABSENT;
-                        } else if (i % 5 == 0) {
+                        } else if ((i + variation) % 6 == 0) {
                             status = AttendanceStatus.LATE;
                         }
                         attendanceList.add(new AttendanceRecord(user, c, classDate, status));

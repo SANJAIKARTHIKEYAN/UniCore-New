@@ -27,6 +27,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
     window.addEventListener('unicore:toggle-sidebar', handleToggle);
     return () => {
       window.removeEventListener('unicore:toggle-sidebar', handleToggle);
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
     };
   }, []);
 
@@ -180,6 +181,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
                   type="button"
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                   title={item.label} // Native tooltip when sidebar is collapsed
                 >
                   <span className="nav-icon material-symbols-outlined">
@@ -337,6 +339,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
                   type="button"
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                   style={{ width: '100%' }}
                 >
                   <span className="nav-icon material-symbols-outlined">{item.icon}</span>

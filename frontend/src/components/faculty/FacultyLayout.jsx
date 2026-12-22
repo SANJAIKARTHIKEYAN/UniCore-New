@@ -114,7 +114,7 @@ export default function FacultyLayout({ currentUser, onLogout, initialTab = 'das
         currentUser={currentUser}
       />
       <main className="faculty-portal-content student-portal-content">
-        {renderPage()}
+        <div className="portal-route" key={activeTab}>{renderPage()}</div>
       </main>
     </div>
   );

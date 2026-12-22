@@ -237,7 +237,7 @@ public class MlPredictionService {
             }
         }
 
-        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(courseId);
         List<StudentRiskPredictionResponse> list = new ArrayList<>();
         for (Enrollment e : enrollments) {
             try {
@@ -259,7 +259,7 @@ public class MlPredictionService {
 
         Set<Long> analyzedStudents = new HashSet<>();
         for (Course c : facultyCourses) {
-            List<Enrollment> enrollments = enrollmentRepository.findByCourseId(c.getId());
+            List<Enrollment> enrollments = enrollmentRepository.findCurrentByCourseId(c.getId());
             for (Enrollment e : enrollments) {
                 if (analyzedStudents.add(e.getStudent().getId())) {
                     try {
@@ -279,7 +279,7 @@ public class MlPredictionService {
      */
     @Transactional
     public RiskOverviewResponse getAdminRiskOverview() {
-        List<User> students = userRepository.findByRole(Role.STUDENT);
+        List<User> students = userRepository.findByRoleAndStatus(Role.STUDENT, UserStatus.ACTIVE);
         List<StudentRiskPredictionResponse> predictions = new ArrayList<>();
 
         for (User s : students) {
@@ -411,13 +411,10 @@ public class MlPredictionService {
      * Evaluates total attendance records across enrolled courses counting PRESENT and LATE.
      */
     private Double calculateAuthoritativeAttendance(Long studentId) {
-        long totalAttendance = attendanceRecordRepository.countByStudentId(studentId);
-        if (totalAttendance > 0) {
-            long present = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.PRESENT);
-            long late = attendanceRecordRepository.countByStudentIdAndStatus(studentId, AttendanceStatus.LATE);
-            return Math.round(((double) (present + late) / totalAttendance * 100.0) * 10.0) / 10.0;
-        }
-        return null;
+        var current = attendanceRecordRepository.findCurrentByStudentId(studentId);
+        long attended = current.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT
+                || a.getStatus() == AttendanceStatus.LATE).count();
+        return current.isEmpty() ? null : Math.round(attended * 1000.0 / current.size()) / 10.0;
     }
 
     private Double calculateAssessmentAverage(Long studentId, Long courseId, AssessmentType type) {

@@ -736,7 +736,7 @@ class UniCoreApplicationTests {
                 .andExpect(jsonPath("$.semester", is(2)))
                 .andExpect(jsonPath("$.enrolledCoursesCount", greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.overallAttendancePercent", notNullValue()))
-                .andExpect(jsonPath("$.riskStatus", containsString("Good Standing")));
+                .andExpect(jsonPath("$.riskStatus", containsString("See AI academic advisor")));
     }
 
     @Test

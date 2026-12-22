@@ -24,6 +24,7 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
     window.addEventListener('unicore:toggle-sidebar', handleToggle);
     return () => {
       window.removeEventListener('unicore:toggle-sidebar', handleToggle);
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
     };
   }, []);
 
@@ -181,6 +182,7 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
                   type="button"
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                   title={item.label}
                 >
                   <span className="nav-icon material-symbols-outlined">{item.icon}</span>
@@ -248,6 +250,7 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
                       type="button"
                       className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                       onClick={() => handleNavClick(item.id)}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                     >
                       <span className="nav-icon material-symbols-outlined">{item.icon}</span>
                       <span style={{ flex: 1 }}>{item.label}</span>

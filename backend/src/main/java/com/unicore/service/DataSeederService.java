@@ -8,9 +8,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Base64;
+import java.nio.charset.StandardCharsets;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.Arrays;
 import java.util.List;
 
@@ -22,10 +28,6 @@ public class DataSeederService implements CommandLineRunner {
     private final ApprovedStudentRepository approvedStudentRepository;
     private final ApprovedFacultyRepository approvedFacultyRepository;
     private final CourseRepository courseRepository;
-    private final EnrollmentRepository enrollmentRepository;
-    private final AttendanceRecordRepository attendanceRecordRepository;
-    private final FeeRecordRepository feeRecordRepository;
-    private final DocumentRepository documentRepository;
     private final NotificationRepository notificationRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final StudentDataInitializerService studentDataInitializerService;
@@ -51,6 +53,12 @@ public class DataSeederService implements CommandLineRunner {
     @Value("${unicore.demo.seed-accounts:false}")
     private boolean seedDemoAccounts;
 
+    @Value("${unicore.demo.seed-cohort:false}")
+    private boolean seedCohort;
+
+    @Value("${unicore.demo.cohort-secret:}")
+    private String cohortSecret;
+
     @Value("${unicore.demo.student.id:BCA-STU-001}")
     private String demoStudentId;
 
@@ -74,10 +82,6 @@ public class DataSeederService implements CommandLineRunner {
                               ApprovedStudentRepository approvedStudentRepository,
                               ApprovedFacultyRepository approvedFacultyRepository,
                               CourseRepository courseRepository,
-                              EnrollmentRepository enrollmentRepository,
-                              AttendanceRecordRepository attendanceRecordRepository,
-                              FeeRecordRepository feeRecordRepository,
-                              DocumentRepository documentRepository,
                               NotificationRepository notificationRepository,
                               StudentProfileRepository studentProfileRepository,
                               StudentDataInitializerService studentDataInitializerService,
@@ -89,10 +93,6 @@ public class DataSeederService implements CommandLineRunner {
         this.approvedStudentRepository = approvedStudentRepository;
         this.approvedFacultyRepository = approvedFacultyRepository;
         this.courseRepository = courseRepository;
-        this.enrollmentRepository = enrollmentRepository;
-        this.attendanceRecordRepository = attendanceRecordRepository;
-        this.feeRecordRepository = feeRecordRepository;
-        this.documentRepository = documentRepository;
         this.notificationRepository = notificationRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.studentDataInitializerService = studentDataInitializerService;
@@ -107,6 +107,11 @@ public class DataSeederService implements CommandLineRunner {
         if (seedDemoAccounts && (!sampleData || demoStudentPassword.isBlank() || demoFacultyPassword.isBlank())) {
             throw new IllegalStateException("Demo accounts require sample data and both demo passwords.");
         }
+        if (seedCohort && (!sampleData || !seedDemoAccounts || cohortSecret.length() < 32
+                || cohortSecret.equals(demoStudentPassword) || cohortSecret.equals(demoFacultyPassword)
+                || cohortSecret.equals(adminPassword))) {
+            throw new IllegalStateException("Demo cohort requires both demo flags and a separate secret of at least 32 characters.");
+        }
         seedDepartments();
         seedAdmin();
         if (!sampleData) return;
@@ -114,10 +119,18 @@ public class DataSeederService implements CommandLineRunner {
         seedApprovedFaculty();
         seedCourses();
         seedNotifications();
-        seedDemoStudent();
-        seedDemoFaculty();
-        seedDataForRegisteredStudents();
-        seedDataForRegisteredFaculty();
+        if (seedDemoAccounts) {
+            if (seedCohort) {
+                seedCohortAccounts();
+            } else {
+                approvedStudentRepository.findByStudentId(demoStudentId)
+                        .filter(a -> a.getCollegeEmail().equalsIgnoreCase(demoStudentEmail))
+                        .ifPresent(a -> activateStudent(a, demoStudentPassword));
+                approvedFacultyRepository.findByFacultyId(demoFacultyId)
+                        .filter(a -> a.getCollegeEmail().equalsIgnoreCase(demoFacultyEmail))
+                        .ifPresent(a -> activateFaculty(a, demoFacultyPassword));
+            }
+        }
     }
 
     private void seedDepartments() {
@@ -149,9 +162,8 @@ public class DataSeederService implements CommandLineRunner {
         userRepository.save(admin);
     }
 
-    private void seedApprovedStudents() {
-        if (approvedStudentRepository.count() == 0) {
-            List<ApprovedStudent> students = Arrays.asList(
+    private List<ApprovedStudent> builtInStudents() {
+        return Arrays.asList(
                     // 1. BCA (5 students)
                     new ApprovedStudent("BCA-STU-001", "Sanjai Karthikeyan", "bca.stu001@unicore.edu", "BCA", 2024, 2, true),
                     new ApprovedStudent("BCA-STU-002", "Aravind Mohan", "bca.stu002@unicore.edu", "BCA", 2024, 1, true),
@@ -187,13 +199,14 @@ public class DataSeederService implements CommandLineRunner {
                     new ApprovedStudent("BSM-STU-004", "Bhavna Jain", "bsm.stu004@unicore.edu", "BSM", 2023, 3, true),
                     new ApprovedStudent("BSM-STU-005", "Kiran Roy", "bsm.stu005@unicore.edu", "BSM", 2022, 6, true)
             );
-            approvedStudentRepository.saveAll(students);
-        }
     }
 
-    private void seedApprovedFaculty() {
-        if (approvedFacultyRepository.count() == 0) {
-            List<ApprovedFaculty> faculties = Arrays.asList(
+    private void seedApprovedStudents() {
+        if (approvedStudentRepository.count() == 0) approvedStudentRepository.saveAll(builtInStudents());
+    }
+
+    private List<ApprovedFaculty> builtInFaculty() {
+        return Arrays.asList(
                     // 1. BCA (2 faculty)
                     new ApprovedFaculty("BCA-FAC-001", "Dr. K. Sharma", "bca.fac001@unicore.edu", "BCA", true),
                     new ApprovedFaculty("BCA-FAC-002", "Prof. S. Ranganathan", "bca.fac002@unicore.edu", "BCA", true),
@@ -214,8 +227,10 @@ public class DataSeederService implements CommandLineRunner {
                     new ApprovedFaculty("BSM-FAC-001", "Dr. T. S. Narayanan", "bsm.fac001@unicore.edu", "BSM", true),
                     new ApprovedFaculty("BSM-FAC-002", "Prof. Geetha Krishnan", "bsm.fac002@unicore.edu", "BSM", true)
             );
-            approvedFacultyRepository.saveAll(faculties);
-        }
+    }
+
+    private void seedApprovedFaculty() {
+        if (approvedFacultyRepository.count() == 0) approvedFacultyRepository.saveAll(builtInFaculty());
     }
 
     private void seedCourses() {
@@ -276,12 +291,21 @@ public class DataSeederService implements CommandLineRunner {
             courseRepository.saveAll(courses);
         }
 
-        // Clean up any [DEMO] prefixes from courses in existing database
-        List<Course> existingCourses = courseRepository.findAll();
-        for (Course c : existingCourses) {
-            if (c.getCourseName() != null && c.getCourseName().contains("[DEMO]")) {
-                c.setCourseName(c.getCourseName().replace("[DEMO] ", "").replace("[DEMO]", "").trim());
-                courseRepository.save(c);
+        // Add only missing catalog entries in the opt-in expanded demo.
+        if (seedCohort) {
+            List<Course> additional = List.of(
+                    new Course("BSCS501", "Software Testing", "BSCS", 5, 4),
+                    new Course("BSCS601", "Computer Science Project", "BSCS", 6, 4),
+                    new Course("BCOM501", "Auditing", "BCOM", 5, 4),
+                    new Course("BCOM601", "Financial Management", "BCOM", 6, 4),
+                    new Course("BBA501", "Operations Management", "BBA", 5, 4),
+                    new Course("BBA601", "Business Strategy", "BBA", 6, 4),
+                    new Course("BSM501", "Probability and Statistics", "BSM", 5, 4),
+                    new Course("BSM601", "Optimization Techniques", "BSM", 6, 4));
+            for (Course course : additional) {
+                if (departmentActive(course.getDepartment()) && !courseRepository.existsByCourseCode(course.getCourseCode())) {
+                    courseRepository.save(course);
+                }
             }
         }
     }
@@ -329,94 +353,137 @@ public class DataSeederService implements CommandLineRunner {
         }
     }
 
-    private void seedDemoStudent() {
-        if (!seedDemoAccounts) {
+    // Activate only explicitly built-in records with matching IDs and emails;
+    // never reactivate disabled accounts, reset passwords or take over a conflicting identity.
+    private void seedCohortAccounts() {
+        List<ApprovedStudent> expected = new ArrayList<>(builtInStudents());
+        for (String dept : List.of("BCA", "BSCS", "BCOM", "BBA", "BSM")) {
+            int number = 6;
+            for (int semester = 1; semester <= 6; semester++) {
+                final int sem = semester;
+                long existing = expected.stream().filter(a -> dept.equals(a.getDepartment())
+                        && a.getCurrentSemester() == sem).count();
+                for (long i = existing; i < 2; i++) {
+                    String suffix = String.format(Locale.ROOT, "%03d", number++);
+                    String id = dept + "-STU-" + suffix;
+                    String email = dept.toLowerCase(Locale.ROOT) + ".stu" + suffix + "@unicore.edu";
+                    expected.add(new ApprovedStudent(id, "Demo " + dept + " Student " + suffix,
+                            email, dept, 2024 - (semester - 1) / 2, semester, true));
+                }
+            }
+        }
+        for (ApprovedStudent template : expected) {
+            if (!departmentActive(template.getDepartment())) continue;
+            Optional<ApprovedStudent> match = approvedStudentRepository.findByStudentId(template.getStudentId());
+            if (match.isEmpty() && approvedStudentRepository.findByCollegeEmail(template.getCollegeEmail()).isEmpty()
+                    && !userRepository.existsByEmail(template.getCollegeEmail())
+                    && !studentProfileRepository.existsByStudentId(template.getStudentId())) {
+                match = Optional.of(approvedStudentRepository.save(template));
+            }
+            match.filter(a -> a.getCollegeEmail().equalsIgnoreCase(template.getCollegeEmail())
+                    && a.getDepartment().equals(template.getDepartment())
+                    && Objects.equals(a.getCurrentSemester(), template.getCurrentSemester()))
+                    .ifPresent(a -> activateStudent(a, a.getStudentId().equals(demoStudentId)
+                            && a.getCollegeEmail().equalsIgnoreCase(demoStudentEmail)
+                            ? demoStudentPassword : cohortPassword(a.getStudentId())));
+        }
+        for (ApprovedFaculty template : builtInFaculty()) {
+            if (!departmentActive(template.getDepartment())) continue;
+            Optional<ApprovedFaculty> match = approvedFacultyRepository.findByFacultyId(template.getFacultyId());
+            if (match.isEmpty() && approvedFacultyRepository.findByCollegeEmail(template.getCollegeEmail()).isEmpty()
+                    && !userRepository.existsByEmail(template.getCollegeEmail())
+                    && !facultyProfileRepository.existsByFacultyId(template.getFacultyId())) {
+                match = Optional.of(approvedFacultyRepository.save(template));
+            }
+            match.filter(a -> a.getCollegeEmail().equalsIgnoreCase(template.getCollegeEmail())
+                    && a.getDepartment().equals(template.getDepartment()))
+                    .ifPresent(a -> activateFaculty(a, a.getFacultyId().equals(demoFacultyId)
+                            && a.getCollegeEmail().equalsIgnoreCase(demoFacultyEmail)
+                            ? demoFacultyPassword : cohortPassword(a.getFacultyId())));
+        }
+    }
+
+    private boolean departmentActive(String code) {
+        return departmentRepository.findByShortCodeIgnoreCase(code).map(Department::isActive).orElse(false);
+    }
+
+    // A unique deterministic password per synthetic account, without storing plaintext.
+    private String cohortPassword(String id) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(cohortSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(id.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("Unable to derive demo credentials", e);
+        }
+    }
+
+    private void activateStudent(ApprovedStudent approved, String password) {
+        if (!approved.isActive() || !departmentActive(approved.getDepartment())) return;
+        String email = approved.getCollegeEmail().trim().toLowerCase(Locale.ROOT);
+        Optional<User> existing = userRepository.findByEmail(email);
+        if (existing.isPresent()) {
+            // Backfill only the matching, active, already registered demo record.
+            User user = existing.get();
+            StudentProfile profile = user.getStudentProfile();
+            if (approved.isRegistered() && user.getRole() == Role.STUDENT && user.getStatus() == UserStatus.ACTIVE
+                    && profile != null && approved.getStudentId().equals(profile.getStudentId())
+                    && approved.getDepartment().equals(user.getDepartment())
+                    && Objects.equals(approved.getCurrentSemester(), profile.getCurrentSemester())) {
+                studentDataInitializerService.initializeStudentData(user, profile);
+            }
             return;
         }
-
-        ApprovedStudent approvedStudent = approvedStudentRepository.findByStudentId(demoStudentId)
-                .or(() -> approvedStudentRepository.findByCollegeEmail(demoStudentEmail))
-                .orElse(null);
-
-        if (approvedStudent == null) {
-            return;
-        }
-
-        if (userRepository.findByEmail(demoStudentEmail).isPresent()) return;
+        if (approved.isRegistered() || studentProfileRepository.existsByStudentId(approved.getStudentId())) return;
         User user = new User();
-        user.setName(approvedStudent.getName());
-        user.setEmail(demoStudentEmail.trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(demoStudentPassword));
+        user.setName(approved.getName());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(Role.STUDENT);
-        user.setDepartment(approvedStudent.getDepartment());
+        user.setDepartment(approved.getDepartment());
         user.setStatus(UserStatus.ACTIVE);
-
         StudentProfile profile = new StudentProfile();
         profile.setUser(user);
-        profile.setStudentId(approvedStudent.getStudentId());
-        profile.setAdmissionYear(approvedStudent.getAdmissionYear());
-        profile.setCurrentSemester(approvedStudent.getCurrentSemester());
+        profile.setStudentId(approved.getStudentId());
+        profile.setAdmissionYear(approved.getAdmissionYear());
+        profile.setCurrentSemester(approved.getCurrentSemester());
         user.setStudentProfile(profile);
-
-        userRepository.save(user);
-        approvedStudent.setRegistered(true);
-        approvedStudentRepository.save(approvedStudent);
-
+        User saved = userRepository.save(user);
+        approved.setRegistered(true);
+        approvedStudentRepository.save(approved);
+        studentDataInitializerService.initializeStudentData(saved, profile);
     }
 
-    private void seedDemoFaculty() {
-        if (!seedDemoAccounts) {
+    private void activateFaculty(ApprovedFaculty approved, String password) {
+        if (!approved.isActive() || !departmentActive(approved.getDepartment())) return;
+        String email = approved.getCollegeEmail().trim().toLowerCase(Locale.ROOT);
+        Optional<User> existing = userRepository.findByEmail(email);
+        if (existing.isPresent()) {
+            User user = existing.get();
+            FacultyProfile profile = user.getFacultyProfile();
+            if (approved.isRegistered() && user.getRole() == Role.FACULTY && user.getStatus() == UserStatus.ACTIVE
+                    && profile != null && approved.getFacultyId().equals(profile.getFacultyId())
+                    && approved.getDepartment().equals(user.getDepartment())) {
+                facultyDataInitializerService.assignInitialCourses(user, profile);
+            }
             return;
         }
-
-        ApprovedFaculty approvedFaculty = approvedFacultyRepository.findByFacultyId(demoFacultyId)
-                .or(() -> approvedFacultyRepository.findByCollegeEmail(demoFacultyEmail))
-                .orElse(null);
-
-        if (approvedFaculty == null) {
-            return;
-        }
-
-        if (userRepository.findByEmail(demoFacultyEmail).isPresent()) return;
+        if (approved.isRegistered() || facultyProfileRepository.existsByFacultyId(approved.getFacultyId())) return;
         User user = new User();
-        user.setName(approvedFaculty.getName());
-        user.setEmail(demoFacultyEmail.trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(demoFacultyPassword));
+        user.setName(approved.getName());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(Role.FACULTY);
-        user.setDepartment(approvedFaculty.getDepartment());
+        user.setDepartment(approved.getDepartment());
         user.setStatus(UserStatus.ACTIVE);
-
         FacultyProfile profile = new FacultyProfile();
         profile.setUser(user);
-        profile.setFacultyId(approvedFaculty.getFacultyId());
-        profile.setDepartment(approvedFaculty.getDepartment());
+        profile.setFacultyId(approved.getFacultyId());
+        profile.setDepartment(approved.getDepartment());
         user.setFacultyProfile(profile);
-
-        userRepository.save(user);
-        approvedFaculty.setRegistered(true);
-        approvedFacultyRepository.save(approvedFaculty);
-
-    }
-
-    /**
-     * Seeds realistic demo data (enrollments, attendance records, fees, documents)
-     * ONLY for students who have actually completed registration.
-     * Grades are left null ("Not Yet Graded").
-     */
-    public void seedDataForRegisteredStudents() {
-        List<StudentProfile> registeredProfiles = studentProfileRepository.findAll();
-        for (StudentProfile profile : registeredProfiles) {
-            studentDataInitializerService.initializeStudentData(profile.getUser(), profile);
-        }
-    }
-
-    /**
-     * Assigns teaching courses ONLY for faculty who have actually completed registration.
-     */
-    public void seedDataForRegisteredFaculty() {
-        List<FacultyProfile> registeredProfiles = facultyProfileRepository.findAll();
-        for (FacultyProfile profile : registeredProfiles) {
-            facultyDataInitializerService.assignInitialCourses(profile.getUser(), profile);
-        }
+        User saved = userRepository.save(user);
+        approved.setRegistered(true);
+        approvedFacultyRepository.save(approved);
+        facultyDataInitializerService.assignInitialCourses(saved, profile);
     }
 }

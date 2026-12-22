@@ -65,16 +65,14 @@ public class StudentService {
         StudentProfile profile = getProfileOrThrow(principal.getId());
         Integer currentSem = profile.getCurrentSemester();
 
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentIdAndSemester(principal.getId(), currentSem);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(principal.getId());
         int enrolledCoursesCount = enrollments.size();
 
-        long totalAttendance = attendanceRecordRepository.countByStudentId(principal.getId());
-        Double overallAttendance = null;
-        if (totalAttendance > 0) {
-            long present = attendanceRecordRepository.countByStudentIdAndStatus(principal.getId(), AttendanceStatus.PRESENT);
-            long late = attendanceRecordRepository.countByStudentIdAndStatus(principal.getId(), AttendanceStatus.LATE);
-            overallAttendance = Math.round(((double) (present + late) / totalAttendance * 100.0) * 10.0) / 10.0;
-        }
+        var currentAttendance = attendanceRecordRepository.findCurrentByStudentId(principal.getId());
+        long attended = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT
+                || a.getStatus() == AttendanceStatus.LATE).count();
+        Double overallAttendance = currentAttendance.isEmpty() ? null
+                : Math.round(attended * 1000.0 / currentAttendance.size()) / 10.0;
 
         Double semesterGpa = calculateSgpa(enrollments);
         long pendingFeesCount = feeRecordRepository.countByStudentIdAndStatusNot(principal.getId(), FeeStatus.PAID);
@@ -85,7 +83,7 @@ public class StudentService {
                 .filter(n -> Boolean.TRUE.equals(n.getIsActive()) && !isNotificationExpired(n.getExpiresAt()))
                 .count();
 
-        String riskStatus = "Good Standing (ML Integration Pending)";
+        String riskStatus = "See AI academic advisor for current risk prediction";
 
         return new DashboardResponse(
                 principal.getName(),
@@ -105,7 +103,7 @@ public class StudentService {
     @Transactional(readOnly = true)
     public List<AttendanceSummaryResponse> getAttendance(UserPrincipal principal) {
         StudentProfile profile = getProfileOrThrow(principal.getId());
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentIdAndSemester(principal.getId(), profile.getCurrentSemester());
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(principal.getId());
 
         List<AttendanceSummaryResponse> summaries = new ArrayList<>();
         for (Enrollment enrollment : enrollments) {
@@ -137,7 +135,7 @@ public class StudentService {
     public AcademicPerformanceResponse getAcademicPerformance(UserPrincipal principal) {
         StudentProfile profile = getProfileOrThrow(principal.getId());
         Integer currentSem = profile.getCurrentSemester();
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentIdAndSemester(principal.getId(), currentSem);
+        List<Enrollment> enrollments = enrollmentRepository.findCurrentByStudentId(principal.getId());
 
         int academicYear = enrollments.isEmpty() ? profile.getAdmissionYear() : enrollments.get(0).getAcademicYear();
 
@@ -266,13 +264,11 @@ public class StudentService {
     public RiskStatusResponse getRiskStatus(UserPrincipal principal) {
         StudentProfile profile = getProfileOrThrow(principal.getId());
 
-        long totalAttendance = attendanceRecordRepository.countByStudentId(principal.getId());
-        Double overallAttendance = null;
-        if (totalAttendance > 0) {
-            long present = attendanceRecordRepository.countByStudentIdAndStatus(principal.getId(), AttendanceStatus.PRESENT);
-            long late = attendanceRecordRepository.countByStudentIdAndStatus(principal.getId(), AttendanceStatus.LATE);
-            overallAttendance = Math.round(((double) (present + late) / totalAttendance * 100.0) * 10.0) / 10.0;
-        }
+        var currentAttendance = attendanceRecordRepository.findCurrentByStudentId(principal.getId());
+        long attended = currentAttendance.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT
+                || a.getStatus() == AttendanceStatus.LATE).count();
+        Double overallAttendance = currentAttendance.isEmpty() ? null
+                : Math.round(attended * 1000.0 / currentAttendance.size()) / 10.0;
 
         return new RiskStatusResponse(
                 overallAttendance,

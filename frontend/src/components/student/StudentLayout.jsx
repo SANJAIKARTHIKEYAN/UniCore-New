@@ -53,7 +53,7 @@ export default function StudentLayout({ currentUser, onLogout }) {
         currentUser={currentUser}
       />
       <main className="student-portal-content">
-        {renderPage()}
+        <div className="portal-route" key={activeTab}>{renderPage()}</div>
       </main>
     </div>
   );
