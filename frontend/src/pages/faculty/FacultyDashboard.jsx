@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion';
 import { api } from '../../services/api';
 
 export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUser }) {
@@ -97,19 +98,19 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
         <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('courses')}>
           <span className="material-symbols-outlined metric-symbol" aria-hidden="true">menu_book</span>
           <div className="hud-hex-label">Assigned Courses</div>
-          <div className="hud-hex-value">{totalCourses}</div>
+          <div className="hud-hex-value"><CountUp value={totalCourses} /></div>
           <div className="hud-hex-subtext">Teaching assignments</div>
         </button>
         <button type="button" className="hud-hex-card hud-hex-emerald" aria-label={`Active Students ${activeStudents ?? 'unavailable'}, view roster`} onClick={() => onNavigate('roster')}>
           <span className="material-symbols-outlined metric-symbol" aria-hidden="true">groups</span>
           <span className="hud-hex-label">Active Students</span>
-          <span className="hud-hex-value">{activeStudents ?? '—'}</span>
+          <span className="hud-hex-value"><CountUp value={activeStudents ?? '—'} /></span>
           <span className="hud-hex-subtext">Unique students</span>
         </button>
         <button type="button" className="hud-hex-card hud-hex-cyan" onClick={() => onNavigate('roster')}>
           <span className="material-symbols-outlined metric-symbol" aria-hidden="true">school</span>
           <div className="hud-hex-label">Course Enrollments</div>
-          <div className="hud-hex-value">{totalEnrollments}</div>
+          <div className="hud-hex-value"><CountUp value={totalEnrollments} /></div>
           <div className="hud-hex-subtext">Across courses</div>
         </button>
 
@@ -123,7 +124,7 @@ export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUs
             onClick={() => onNavigate('risk')}>
             <span className="material-symbols-outlined metric-symbol" aria-hidden="true">monitor_heart</span>
             <span className="hud-hex-label">{label}</span>
-            <span className="hud-hex-value">{risk?.[field] ?? '—'}</span>
+            <span className="hud-hex-value"><CountUp value={risk?.[field] ?? '—'} /></span>
             <span className="hud-hex-subtext">
               {risk === null ? 'Loading…' : risk[field] == null ? 'Unavailable' : 'View risk advisor'}
             </span>

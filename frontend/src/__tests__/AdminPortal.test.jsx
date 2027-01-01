@@ -121,6 +121,19 @@ describe('Admin Portal & Institutional Reports UI Tests', () => {
     expect(screen.getByText('35')).toBeInTheDocument();
   });
 
+  it('renders attendance charts and keeps navigation tied to existing routes', async () => {
+    api.getAdminDashboard.mockResolvedValue(mockAdminStats);
+    api.getAdminAttendanceSummary.mockResolvedValue(mockAttendanceSummary);
+    const onNavigate=vi.fn();
+    render(<AdminDashboard onNavigate={onNavigate} currentUser={mockAdminUser}/>);
+    expect(await screen.findByText('Attendance by Department')).toBeInTheDocument();
+    expect(screen.getByText('Overall Attendance')).toBeInTheDocument();
+    expect(screen.getAllByText('87.5%').length).toBeGreaterThan(0);
+    expect(screen.getByRole('progressbar',{name:'BCA attendance'})).toHaveAttribute('value','87.5');
+    fireEvent.click(screen.getByRole('button',{name:/Manage Students/}));
+    expect(onNavigate).toHaveBeenCalledWith('students');
+  });
+
   it('renders institutional reports with attendance, assessments, ML risk, and AI advisor metrics', async () => {
     api.getAdminAttendanceSummary.mockResolvedValue(mockAttendanceSummary);
     api.getAdminAssessmentsSummary.mockResolvedValue(mockAssessmentSummary);

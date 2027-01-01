@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion';
 import { api } from '../../services/api';
 
 export default function StudentDashboard({ onNavigate, currentUser }) {
@@ -143,7 +144,7 @@ export default function StudentDashboard({ onNavigate, currentUser }) {
         {metrics.map(([title, value, tab, icon]) => (
           <button key={tab} className="telemetry-card" onClick={() => onNavigate(tab)}>
             <span><span className="material-symbols-outlined" aria-hidden="true">{icon}</span>{title}</span>
-            <strong>{value ?? '—'}</strong>
+            <strong><CountUp value={value ?? '—'} /></strong>
           </button>
         ))}
       </section>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { MotionSwitch } from './shared/CrystalMotion';
 
 export default function Navbar({ currentUser, onLogout }) {
   const handleToggleMobile = () => {
@@ -78,6 +79,7 @@ export default function Navbar({ currentUser, onLogout }) {
 
       {currentUser && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <MotionSwitch />
           {currentUser.role === 'STUDENT' && (
             <button
               className="btn btn-secondary btn-sm"
