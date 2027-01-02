@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 const EMPTY_FORM = { name: '', code: '', headOfDepartment: '', description: '' };
@@ -173,17 +174,17 @@ export default function AdminDepartments() {
       <div className="metric-cards-grid" style={{ marginBottom: '1.5rem' }}>
         <div className="card metric-card">
           <span className="metric-label">Total Departments</span>
-          <strong className="metric-value">{departments.length}</strong>
+          <strong className="metric-value"><CountUp value={loading && !departments.length ? null : departments.length} /></strong>
           <span className="metric-subtext">Registered in system</span>
         </div>
         <div className="card metric-card">
           <span className="metric-label">Active</span>
-          <strong className="metric-value text-success">{activeDepts.length}</strong>
+          <strong className="metric-value text-success"><CountUp value={loading && !departments.length ? null : activeDepts.length} /></strong>
           <span className="metric-subtext">Currently operational</span>
         </div>
         <div className="card metric-card">
           <span className="metric-label">Inactive</span>
-          <strong className="metric-value text-danger">{inactiveDepts.length}</strong>
+          <strong className="metric-value text-danger"><CountUp value={loading && !departments.length ? null : inactiveDepts.length} /></strong>
           <span className="metric-subtext">Decommissioned / paused</span>
         </div>
       </div>

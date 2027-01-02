@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CountUp } from '../../components/shared/CrystalMotion';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 export default function FacultyDashboard({ onNavigate, onSelectCourse, currentUser }) {

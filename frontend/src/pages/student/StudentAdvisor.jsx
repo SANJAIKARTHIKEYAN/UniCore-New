@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 const QUICK_PROMPTS = [
@@ -609,7 +610,7 @@ export default function StudentAdvisor() {
                       color: (overview.overallAttendancePercent ?? 0) >= 75 ? 'var(--cyber-cyan)' : 'var(--cyber-crimson)',
                     }}
                   >
-                    {(overview.overallAttendancePercent ?? 0).toFixed(1)}%
+                    <CountUp value={(overview.overallAttendancePercent ?? 0).toFixed(1) + '%'} />
                   </div>
                   <div className="hud-hex-subtext" style={{ color: 'rgba(255,255,255,0.7)' }}>
                     {(overview.overallAttendancePercent ?? 0) >= 75 ? 'Optimal Standing' : 'Below 75% Cutoff'}

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import Campus from '../components/Campus';
+import SmoothSize from '../components/shared/SmoothSize.jsx';
+import { MotionSwitch } from '../components/shared/CrystalMotion.jsx';
 import { api } from '../services/api';
 
 export default function AuthPage({ onAuthSuccess }) {
@@ -135,8 +137,10 @@ export default function AuthPage({ onAuthSuccess }) {
 
         {/* Helpdesk */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <MotionSwitch />
           <button
             type="button"
+            aria-label="Helpdesk"
             className="btn btn-secondary btn-sm"
             style={{ borderRadius: '9999px', padding: '0.45rem 1rem', fontSize: '0.8rem' }}
             onClick={() => {
@@ -162,6 +166,7 @@ export default function AuthPage({ onAuthSuccess }) {
             </div>
             <Campus />
           </aside>
+          <SmoothSize>
           <div className="unicore-auth-card">
             <h2>{activeTab === 'login' ? 'Sign in' : activeTab === 'student' ? 'Activate your account' : 'Faculty registration'}</h2>
             <div className="access-tabs">
@@ -514,6 +519,7 @@ export default function AuthPage({ onAuthSuccess }) {
           )}
 
           </div>
+          </SmoothSize>
         </div>
       </main>
     </div>

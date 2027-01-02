@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 export default function StudentResults() {
@@ -99,7 +100,7 @@ export default function StudentResults() {
         <div className="hud-hex-grid" style={{ marginTop: '1rem', marginBottom: '0.25rem' }}>
           <div className="hud-hex-card hud-hex-cyan">
             <div className="hud-hex-label">Semesters Recorded</div>
-            <div className="hud-hex-value" style={{ fontSize: '1.15rem' }}>{results.length}</div>
+            <div className="hud-hex-value" style={{ fontSize: '1.15rem' }}><CountUp value={results.length} /></div>
             <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Institutional Ledger</div>
           </div>
 
@@ -120,7 +121,7 @@ export default function StudentResults() {
           <div className="hud-hex-card hud-hex-emerald">
             <div className="hud-hex-label">Registered Credits</div>
             <div className="hud-hex-value" style={{ fontSize: '1.15rem' }}>
-              {results.reduce((acc, r) => acc + (r.totalCredits || 0), 0)}
+              <CountUp value={results.reduce((acc, r) => acc + (r.totalCredits || 0), 0)} />
             </div>
             <div className="hud-hex-subtext" style={{ color: 'var(--cyber-emerald)' }}>Cumulative Total</div>
           </div>

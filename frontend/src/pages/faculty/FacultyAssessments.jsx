@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 const ASSESSMENT_TYPES = [
@@ -844,19 +845,19 @@ export default function FacultyAssessments({ selectedCourseId, onSelectCourse })
                 <div className="card metric-card">
                   <span className="metric-label">Enrolled Students</span>
                   <strong className="metric-value">
-                    {summaryData.totalStudents ?? (summaryData.students ? summaryData.students.length : 0)}
+                    <CountUp value={summaryData.totalStudents ?? (summaryData.students ? summaryData.students.length : 0)} />
                   </strong>
                 </div>
                 <div className="card metric-card">
                   <span className="metric-label">Graded Students</span>
                   <strong className="metric-value">
-                    {summaryData.gradedStudents ?? (summaryData.students ? summaryData.students.filter((s) => s.finalGrade || s.computedGrade).length : 0)}
+                    <CountUp value={summaryData.gradedStudents ?? (summaryData.students ? summaryData.students.filter((s) => s.finalGrade || s.computedGrade).length : 0)} />
                   </strong>
                 </div>
                 <div className="card metric-card">
                   <span className="metric-label">Class Average</span>
                   <strong className="metric-value">
-                    {(() => {
+                    <CountUp value={(() => {
                       const list = summaryData.studentSummaries || summaryData.students || [];
                       if (list.length === 0) return '0.0%';
                       const sum = list.reduce(
@@ -864,7 +865,7 @@ export default function FacultyAssessments({ selectedCourseId, onSelectCourse })
                         0
                       );
                       return (sum / list.length).toFixed(1) + '%';
-                    })()}
+                    })()} />
                   </strong>
                 </div>
                 <div className="card metric-card">

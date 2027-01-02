@@ -233,3 +233,132 @@ html[data-ui-motion=off] .crystal-count[data-counting] .crystal-count-visual { d
 .unicore-authenticated-app .portal-route :is(.card,.glass-panel,.table-card):has(.modal-overlay) {
   backdrop-filter:none; -webkit-backdrop-filter:none; transform:none; animation:none; overflow:visible;
 }
+
+/* Interaction refinement: the rail expands over content, rather than forcing
+   dashboard charts and tables to reflow while the pointer crosses the menu. */
+@media (min-width:768px) {
+  .unicore-authenticated-app {
+    --unicore-sidebar-collapsed-width: 5.15rem;
+    --unicore-sidebar-expanded-width: 16.75rem;
+  }
+  .unicore-authenticated-app :is(.student-portal-layout,.faculty-portal-layout,.admin-portal-layout) {
+    padding-left: calc(var(--unicore-sidebar-collapsed-width) + .7rem);
+  }
+  .unicore-authenticated-app .student-portal-content { padding: 1.3rem clamp(.85rem,1.8vw,1.6rem) 2.5rem; }
+  .unicore-authenticated-app .sidebar-mobile-toggle-btn { display:flex!important; }
+  .unicore-authenticated-app .sidebar-trigger-zone { display:none; }
+  .unicore-authenticated-app .unicore-sidebar {
+    width:var(--unicore-sidebar-collapsed-width);
+    transition:width 230ms var(--crystal-ease),box-shadow 200ms;
+    background:rgba(239,244,255,.93);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .unicore-authenticated-app .unicore-sidebar.expanded {
+    width:var(--unicore-sidebar-expanded-width);
+    box-shadow:0 15px 34px #2e458d30;
+  }
+  .unicore-authenticated-app .unicore-sidebar .sidebar-label {
+    opacity:0; transform:translateX(-5px); pointer-events:none;
+    transition:opacity 150ms, transform 180ms var(--crystal-ease);
+  }
+  .unicore-authenticated-app .unicore-sidebar.expanded .sidebar-label {
+    opacity:1; transform:none; pointer-events:auto;
+  }
+  .unicore-authenticated-app .unicore-sidebar:not(.expanded) .sidebar-collapsed-hide {
+    opacity:0; visibility:hidden; max-height:0;
+  }
+  .unicore-authenticated-app .unicore-sidebar.expanded .sidebar-collapsed-hide {
+    opacity:1; visibility:visible; max-height:120px;
+  }
+  .unicore-sidebar .sidebar-nav-container { position:relative; overflow-x:hidden; }
+  .unicore-sidebar .sidebar-nav-item { flex-shrink:0; gap:.7rem; min-height:46px; padding:.6rem .62rem; }
+  .unicore-sidebar .sidebar-nav-item .nav-icon { flex:0 0 2rem; padding:.28rem; }
+  .unicore-sidebar .sidebar-nav-container[data-slider-ready=true]::before {
+    content:""; position:absolute; inset:0 0 auto; height:var(--selection-height);
+    transform:translateY(var(--selection-top)); border-radius:.9rem;
+    background:linear-gradient(110deg,#7464ff,var(--crystal-indigo));
+    box-shadow:0 5px 12px #635bff35;
+    transition:transform 210ms var(--crystal-ease),height 210ms var(--crystal-ease);
+    pointer-events:none;
+  }
+  .unicore-sidebar .sidebar-nav-container[data-slider-ready=true] .sidebar-nav-item.active {
+    background:transparent; box-shadow:none;
+  }
+  .unicore-sidebar .sidebar-nav-container[data-slider-ready=true] .sidebar-nav-item.active::before { display:none; }
+  .unicore-sidebar .sidebar-nav-container .sidebar-nav-item:not(.active):hover { transform:none; }
+  .unicore-sidebar.admin-sidebar > div:first-child > div:nth-child(2) { order:2; margin-top:auto; }
+}
+@media(max-width:767px) {
+  .unicore-authenticated-app .mobile-drawer {
+    max-width:calc(100vw - 2rem); width:18rem; overflow:auto;
+    background:rgba(239,244,255,.97);
+    border-radius:0 1.25rem 1.25rem 0;
+    transition:transform 230ms var(--crystal-ease);
+  }
+  .unicore-authenticated-app .mobile-drawer.open { animation:crystal-drawer-in 230ms var(--crystal-ease); }
+  .unicore-authenticated-app .mobile-drawer.closing { transform:translateX(-105%); pointer-events:none; }
+  .unicore-authenticated-app .mobile-drawer-backdrop.closing { opacity:0; animation:none; pointer-events:none; transition:opacity 230ms; }
+}
+@media(min-width:768px) {
+  .unicore-authenticated-app :is(.mobile-drawer,.mobile-drawer-backdrop) { display:none; }
+}
+@keyframes crystal-drawer-in { from {transform:translateX(-105%)} to {transform:translateX(0)} }
+
+/* Keep section headings immediately readable; don't compound route, card and
+   loading animations. Glass remains translucent without filtering every card
+   against the continuously moving background on every frame. */
+.unicore-authenticated-app .portal-route {
+  animation:crystal-route-in 145ms ease-out;
+}
+@keyframes crystal-route-in {from{opacity:.88}to{opacity:1}}
+.unicore-authenticated-app .portal-route :is(.card,.glass-panel,.table-card,.hud-hex-card,.telemetry-card,.stat-card) {
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.unicore-authenticated-app .portal-route :is(.hud-hex-card,.telemetry-card,.stat-card,.metric-card) {
+  animation:none; animation-delay:0s;
+}
+.unicore-authenticated-app .portal-route .page-header-row {
+  padding:1.1rem 1.35rem; gap:.8rem 1.2rem;
+}
+.unicore-authenticated-app .portal-route .page-header-row > div:first-child {
+  flex:1 1 16rem; min-width:0;
+}
+.unicore-authenticated-app .portal-route .student-page-title {
+  line-height:1.13; overflow-wrap:anywhere;
+  font-size:clamp(1.35rem,2.4vw,2rem)!important;
+}
+.unicore-authenticated-app .portal-route .student-page-subtitle { line-height:1.5; }
+.unicore-authenticated-app .crystal-admin-dashboard .admin-welcome-header {
+  background:transparent; border:0; box-shadow:none;
+  padding:.45rem .2rem .65rem; margin-bottom:1rem!important;
+}
+.unicore-authenticated-app .crystal-admin-dashboard .admin-welcome-header .student-page-title {
+  font-size:clamp(1.6rem,3vw,2.4rem)!important;
+}
+.unicore-authenticated-app .portal-route .metric-value { font-variant-numeric:tabular-nums; }
+.unicore-authenticated-app .portal-route .crystal-count-visual { text-align:inherit; }
+.unicore-authenticated-app .portal-route .metric-card { min-height:7rem; }
+@media(max-width:540px) {
+  .unicore-authenticated-app .portal-route .page-header-row {padding:.85rem 1rem;}
+  .unicore-authenticated-app .crystal-admin-dashboard .admin-welcome-header {padding:.35rem 0 .65rem;}
+  .unicore-authenticated-app .portal-route .page-header-row > div:first-child {flex-basis:100%;}
+}
+
+/* Resize the measured form region; the artwork follows the same frame.
+   Validation messages, switching tabs and responsive widths all retarget it. */
+.auth-size-viewport { align-self:center; min-width:0; }
+.auth-size-viewport[data-size-ready=true] { transition:height 260ms var(--crystal-ease); overflow:clip; }
+.auth-size-content { display:flow-root; min-width:0; }
+.access-frame .campus-panel { min-height:0; }
+.unicore-auth-card form { animation:crystal-auth-in 180ms ease-out; }
+@keyframes crystal-auth-in { from{opacity:.88;translate:0 3px}to{opacity:1;translate:0 0} }
+.unicore-auth-card .access-tabs { gap:.5rem; }
+.unicore-auth-card .access-tabs button { min-width:0; }
+.unicore-auth-header { gap:.6rem; }
+@media(max-width:540px) {
+  .unicore-auth-header {padding:0 .6rem}
+  .unicore-auth-header .btn-secondary { padding:.4rem .55rem!important; }
+  .unicore-auth-header .btn-secondary > span:last-child {display:none}
+  .unicore-auth-header > div {gap:.35rem!important}
+  .unicore-auth-header img {width:34px!important;height:34px!important;}
+}

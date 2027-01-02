@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 export default function AdminReports() {
@@ -91,7 +92,7 @@ export default function AdminReports() {
               <div className="metric-cards-grid" style={{ marginBottom: '1.5rem' }}>
                 <div className="card metric-card">
                   <span className="metric-label">Total Records</span>
-                  <strong className="metric-value">{attendanceSummary.totalRecords}</strong>
+                  <strong className="metric-value"><CountUp value={attendanceSummary.totalRecords} /></strong>
                   <span className="metric-subtext">Daily attendance entries</span>
                 </div>
                 <div className="card metric-card">
@@ -100,18 +101,18 @@ export default function AdminReports() {
                     className="metric-value"
                     style={{ color: getAttendanceColor(attendanceSummary.overallPercentage) }}
                   >
-                    {attendanceSummary.overallPercentage.toFixed(1)}%
+                    <CountUp value={attendanceSummary.overallPercentage.toFixed(1) + '%'} />
                   </strong>
                   <span className="metric-subtext">Present / Total sessions</span>
                 </div>
                 <div className="card metric-card">
                   <span className="metric-label">Present</span>
-                  <strong className="metric-value text-success">{attendanceSummary.totalPresent}</strong>
+                  <strong className="metric-value text-success"><CountUp value={attendanceSummary.totalPresent} /></strong>
                   <span className="metric-subtext">Sessions attended</span>
                 </div>
                 <div className="card metric-card">
                   <span className="metric-label">Absent</span>
-                  <strong className="metric-value text-danger">{attendanceSummary.totalAbsent}</strong>
+                  <strong className="metric-value text-danger"><CountUp value={attendanceSummary.totalAbsent} /></strong>
                   <span className="metric-subtext">Sessions missed</span>
                 </div>
               </div>
@@ -187,19 +188,19 @@ export default function AdminReports() {
               <div className="metric-cards-grid" style={{ marginBottom: '1.5rem' }}>
                 <div className="card metric-card">
                   <span className="metric-label">Total Assessments</span>
-                  <strong className="metric-value">{assessmentSummary.totalAssessments}</strong>
+                  <strong className="metric-value"><CountUp value={assessmentSummary.totalAssessments} /></strong>
                   <span className="metric-subtext">Created across all courses</span>
                 </div>
                 <div className="card metric-card">
                   <span className="metric-label">Marks Recorded</span>
-                  <strong className="metric-value text-success">{assessmentSummary.totalMarksRecorded}</strong>
+                  <strong className="metric-value text-success"><CountUp value={assessmentSummary.totalMarksRecorded} /></strong>
                   <span className="metric-subtext">Individual mark entries</span>
                 </div>
                 {assessmentSummary.typeCounts &&
                   Object.entries(assessmentSummary.typeCounts).map(([type, count]) => (
                     <div key={type} className="card metric-card">
                       <span className="metric-label">{type}</span>
-                      <strong className="metric-value">{count}</strong>
+                      <strong className="metric-value"><CountUp value={count} /></strong>
                       <span className="metric-subtext">Assessments scheduled</span>
                     </div>
                   ))}
@@ -276,24 +277,24 @@ export default function AdminReports() {
               <div className="metric-cards-grid" style={{ marginBottom: '1.5rem' }}>
                 <div className="card metric-card">
                   <span className="metric-label">Students Analyzed</span>
-                  <strong className="metric-value">{riskOverview.totalAnalyzed}</strong>
+                  <strong className="metric-value"><CountUp value={riskOverview.totalAnalyzed} /></strong>
                   <span className="metric-subtext">Active student records</span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-danger)' }}>
                   <span className="metric-label">🚨 High Risk</span>
-                  <strong className="metric-value text-danger">{riskOverview.highRiskCount}</strong>
+                  <strong className="metric-value text-danger"><CountUp value={riskOverview.highRiskCount} /></strong>
                   <span className="metric-subtext">
                     {riskOverview.highRiskPercentage.toFixed(1)}% of student body
                   </span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-warning)' }}>
                   <span className="metric-label">⚠️ Medium Risk</span>
-                  <strong className="metric-value text-warning">{riskOverview.mediumRiskCount}</strong>
+                  <strong className="metric-value text-warning"><CountUp value={riskOverview.mediumRiskCount} /></strong>
                   <span className="metric-subtext">Requires targeted coaching</span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-success)' }}>
                   <span className="metric-label">✅ Low Risk</span>
-                  <strong className="metric-value text-success">{riskOverview.lowRiskCount}</strong>
+                  <strong className="metric-value text-success"><CountUp value={riskOverview.lowRiskCount} /></strong>
                   <span className="metric-subtext">Healthy academic pacing</span>
                 </div>
               </div>
@@ -351,22 +352,22 @@ export default function AdminReports() {
               <div className="metric-cards-grid" style={{ marginBottom: '1.5rem' }}>
                 <div className="card metric-card">
                   <span className="metric-label">Profiles Analyzed</span>
-                  <strong className="metric-value">{advisorOverview.totalStudentsAnalyzed}</strong>
+                  <strong className="metric-value"><CountUp value={advisorOverview.totalStudentsAnalyzed} /></strong>
                   <span className="metric-subtext">Students with active telemetry</span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-danger)' }}>
                   <span className="metric-label">🚨 High-Priority Actions</span>
-                  <strong className="metric-value text-danger">{advisorOverview.highPriorityCount}</strong>
+                  <strong className="metric-value text-danger"><CountUp value={advisorOverview.highPriorityCount} /></strong>
                   <span className="metric-subtext">Critical interventions required</span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-warning)' }}>
                   <span className="metric-label">📅 Attendance Warnings</span>
-                  <strong className="metric-value text-warning">{advisorOverview.lowAttendanceStudentsCount}</strong>
+                  <strong className="metric-value text-warning"><CountUp value={advisorOverview.lowAttendanceStudentsCount} /></strong>
                   <span className="metric-subtext">Below 75% exam cutoff</span>
                 </div>
                 <div className="card metric-card" style={{ borderLeft: '4px solid var(--color-info)' }}>
                   <span className="metric-label">📚 Academic Remediation</span>
-                  <strong className="metric-value text-info">{advisorOverview.lowMarksStudentsCount}</strong>
+                  <strong className="metric-value text-info"><CountUp value={advisorOverview.lowMarksStudentsCount} /></strong>
                   <span className="metric-subtext">Courses with scores &lt; 60%</span>
                 </div>
               </div>

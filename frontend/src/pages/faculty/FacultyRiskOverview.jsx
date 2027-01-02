@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CountUp } from '../../components/shared/CrystalMotion.jsx';
 import { api } from '../../services/api';
 
 export default function FacultyRiskOverview({
@@ -238,13 +239,13 @@ export default function FacultyRiskOverview({
         <div className="hud-hex-grid" style={{ marginBottom: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
           <div className="hud-hex-card hud-hex-cyan">
             <div className="hud-hex-label">Total Students</div>
-            <div className="hud-hex-value">{totalStudentsCount}</div>
+            <div className="hud-hex-value"><CountUp value={totalStudentsCount} /></div>
             <div className="hud-hex-subtext" style={{ color: 'var(--cyber-cyan)' }}>Active In Scope</div>
           </div>
 
           <div className="hud-hex-card hud-hex-crimson">
             <div className="hud-hex-label">High Risk</div>
-            <div className="hud-hex-value" style={{ color: 'var(--cyber-crimson)' }}>{highRiskCount}</div>
+            <div className="hud-hex-value" style={{ color: 'var(--cyber-crimson)' }}><CountUp value={highRiskCount} /></div>
             <div className="hud-hex-subtext" style={{ color: '#fca5a5' }}>
               {totalStudentsCount > 0 ? `${highRiskPercentage.toFixed(0)}% of Cohort` : 'Immediate Action'}
             </div>
@@ -252,13 +253,13 @@ export default function FacultyRiskOverview({
 
           <div className="hud-hex-card hud-hex-amber">
             <div className="hud-hex-label">Medium Risk</div>
-            <div className="hud-hex-value" style={{ color: 'var(--cyber-amber)' }}>{mediumRiskCount}</div>
+            <div className="hud-hex-value" style={{ color: 'var(--cyber-amber)' }}><CountUp value={mediumRiskCount} /></div>
             <div className="hud-hex-subtext" style={{ color: '#fde68a' }}>Monitoring Required</div>
           </div>
 
           <div className="hud-hex-card hud-hex-emerald">
             <div className="hud-hex-label">Low Risk</div>
-            <div className="hud-hex-value" style={{ color: 'var(--cyber-emerald)' }}>{lowRiskCount}</div>
+            <div className="hud-hex-value" style={{ color: 'var(--cyber-emerald)' }}><CountUp value={lowRiskCount} /></div>
             <div className="hud-hex-subtext" style={{ color: '#86efac' }}>Satisfactory Standing</div>
           </div>
         </div>

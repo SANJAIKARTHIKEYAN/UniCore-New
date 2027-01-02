@@ -1,7 +1,13 @@
-import React from 'react';
-import { MotionSwitch } from './shared/CrystalMotion';
+import React, { useEffect, useState } from 'react';
+import { MotionSwitch } from './shared/CrystalMotion.jsx';
 
 export default function Navbar({ currentUser, onLogout }) {
+  const [navigationExpanded, setNavigationExpanded] = useState(false);
+  useEffect(() => {
+    const update = event => setNavigationExpanded(Boolean(event.detail?.expanded));
+    window.addEventListener('unicore:sidebar-state', update);
+    return () => window.removeEventListener('unicore:sidebar-state', update);
+  }, []);
   const handleToggleMobile = () => {
     window.dispatchEvent(new CustomEvent('unicore:toggle-sidebar'));
   };
@@ -27,6 +33,7 @@ export default function Navbar({ currentUser, onLogout }) {
             }}
             onClick={handleToggleMobile}
             aria-label="Toggle Navigation Menu"
+            aria-expanded={navigationExpanded}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
               menu

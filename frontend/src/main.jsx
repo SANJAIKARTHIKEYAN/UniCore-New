@@ -5,7 +5,7 @@ import App from './App';
 import './styles/index.css';
 import './styles/portal-motion.css';
 import './styles/academic-crystal.css';
-import { initializeMotion } from './components/shared/crystalMotion';
+import { initializeMotion } from './components/shared/crystalMotionUtils.js';
 
 initializeMotion();
 

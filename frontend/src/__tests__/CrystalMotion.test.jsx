@@ -2,8 +2,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { CountUp, MotionSwitch } from '../components/shared/CrystalMotion';
-import { setMotionEnabled } from '../components/shared/crystalMotion';
+import { CountUp, MotionSwitch } from '../components/shared/CrystalMotion.jsx';
+import { setMotionEnabled } from '../components/shared/crystalMotionUtils.js';
 
 describe('Academic Crystal motion preference', () => {
   let frames;

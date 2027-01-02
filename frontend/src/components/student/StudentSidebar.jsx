@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { useSlidingSidebar } from '../shared/useSlidingSidebar.js';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -13,60 +14,17 @@ const NAV_ITEMS = [
 ];
 
 export default function StudentSidebar({ activeTab, onTabChange, currentUser }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const collapseTimerRef = useRef(null);
-
+  const { isExpanded, desktopRef, drawerRef, drawer, mobileOpen, handleMouseEnter, handleMouseLeave, closeDrawer, handleNavClick } =
+    useSlidingSidebar(activeTab, onTabChange);
   const studentProfile = currentUser?.studentProfile;
-
-  // Listen to mobile menu toggle event dispatched by Navbar
-  useEffect(() => {
-    const handleToggle = () => {
-      setMobileOpen((prev) => !prev);
-    };
-    window.addEventListener('unicore:toggle-sidebar', handleToggle);
-    return () => {
-      window.removeEventListener('unicore:toggle-sidebar', handleToggle);
-      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
-    };
-  }, []);
-
-  // Smooth hover expansion & delayed collapse
-  const handleMouseEnter = () => {
-    if (collapseTimerRef.current) {
-      clearTimeout(collapseTimerRef.current);
-      collapseTimerRef.current = null;
-    }
-    setIsExpanded(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (collapseTimerRef.current) {
-      clearTimeout(collapseTimerRef.current);
-    }
-    collapseTimerRef.current = setTimeout(() => {
-      setIsExpanded(false);
-    }, 220); // 220ms graceful delay before collapse
-  };
-
-  const handleNavClick = (tabId) => {
-    onTabChange(tabId);
-    setMobileOpen(false);
-  };
 
   return (
     <>
-      {/* 1. Left Edge Hover Trigger Zone (Desktop) */}
-      <div
-        className="sidebar-trigger-zone hide-on-mobile"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        aria-hidden="true"
-      />
-
       {/* 2. Desktop Collapsible Glass Sidebar */}
       <aside
         className={`unicore-sidebar hide-on-mobile ${isExpanded ? 'expanded' : ''}`}
+        ref={desktopRef}
+        id="unicore-desktop-navigation"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         aria-label="Student Portal Navigation"
@@ -182,6 +140,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
                   aria-current={activeTab === item.id ? "page" : undefined}
+                  aria-label={item.label}
                   title={item.label} // Native tooltip when sidebar is collapsed
                 >
                   <span className="nav-icon material-symbols-outlined">
@@ -258,14 +217,14 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
       </aside>
 
       {/* 3. Mobile / Tablet Slide-Over Drawer Navigation */}
-      {mobileOpen && (
+      {drawer !== 'closed' && (
         <>
           <div
-            className="mobile-drawer-backdrop"
-            onClick={() => setMobileOpen(false)}
+            className={`mobile-drawer-backdrop ${mobileOpen ? 'open' : 'closing'}`}
+            onClick={closeDrawer}
             aria-hidden="true"
           />
-          <aside className="mobile-drawer open" aria-label="Mobile Navigation">
+          <aside ref={drawerRef} id="unicore-mobile-navigation" className={`mobile-drawer ${mobileOpen ? 'open' : 'closing'}`} role="dialog" aria-modal={mobileOpen} aria-hidden={!mobileOpen} inert={mobileOpen ? undefined : ''} aria-label="Mobile Navigation">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Mobile Drawer Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-color)' }}>
@@ -297,7 +256,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
             <button
               type="button"
               style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
-              onClick={() => setMobileOpen(false)}
+              onClick={closeDrawer}
               aria-label="Close Navigation Menu"
             >
               <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>
@@ -340,6 +299,7 @@ export default function StudentSidebar({ activeTab, onTabChange, currentUser }) 
                   className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => handleNavClick(item.id)}
                   aria-current={activeTab === item.id ? "page" : undefined}
+                  aria-label={item.label}
                   style={{ width: '100%' }}
                 >
                   <span className="nav-icon material-symbols-outlined">{item.icon}</span>

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { useSlidingSidebar } from '../shared/useSlidingSidebar.js';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -11,58 +12,17 @@ const NAV_ITEMS = [
 ];
 
 export default function FacultySidebar({ activeTab, onTabChange, currentUser }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const collapseTimerRef = useRef(null);
-
+  const { isExpanded, desktopRef, drawerRef, drawer, mobileOpen, handleMouseEnter, handleMouseLeave, closeDrawer, handleNavClick } =
+    useSlidingSidebar(activeTab, onTabChange);
   const facultyProfile = currentUser?.facultyProfile;
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setMobileOpen((prev) => !prev);
-    };
-    window.addEventListener('unicore:toggle-sidebar', handleToggle);
-    return () => {
-      window.removeEventListener('unicore:toggle-sidebar', handleToggle);
-      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
-    };
-  }, []);
-
-  const handleMouseEnter = () => {
-    if (collapseTimerRef.current) {
-      clearTimeout(collapseTimerRef.current);
-      collapseTimerRef.current = null;
-    }
-    setIsExpanded(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (collapseTimerRef.current) {
-      clearTimeout(collapseTimerRef.current);
-    }
-    collapseTimerRef.current = setTimeout(() => {
-      setIsExpanded(false);
-    }, 220);
-  };
-
-  const handleNavClick = (tabId) => {
-    onTabChange(tabId);
-    setMobileOpen(false);
-  };
 
   return (
     <>
-      {/* Trigger Zone on Left Viewport Edge */}
-      <div
-        className="sidebar-trigger-zone hide-on-mobile"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        aria-hidden="true"
-      />
-
       {/* Desktop Collapsible Glass Sidebar */}
       <aside
         className={`unicore-sidebar hide-on-mobile ${isExpanded ? 'expanded' : ''}`}
+        ref={desktopRef}
+        id="unicore-desktop-navigation"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         aria-label="Faculty Portal Navigation"
@@ -184,6 +144,7 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
                   onClick={() => handleNavClick(item.id)}
                   aria-current={activeTab === item.id ? "page" : undefined}
                   title={item.label}
+                  aria-label={item.label}
                 >
                   <span className="nav-icon material-symbols-outlined">{item.icon}</span>
                   <span className="sidebar-label" style={{ flex: 1 }}>{item.label}</span>
@@ -213,10 +174,10 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
       </aside>
 
       {/* Mobile Slide-Over Drawer */}
-      {mobileOpen && (
+      {drawer !== 'closed' && (
         <>
-          <div className="mobile-drawer-backdrop" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-          <aside className="mobile-drawer open" aria-label="Faculty Mobile Navigation">
+          <div className={`mobile-drawer-backdrop ${mobileOpen ? 'open' : 'closing'}`} onClick={closeDrawer} aria-hidden="true" />
+          <aside ref={drawerRef} id="unicore-mobile-navigation" className={`mobile-drawer ${mobileOpen ? 'open' : 'closing'}`} role="dialog" aria-modal={mobileOpen} aria-hidden={!mobileOpen} inert={mobileOpen ? undefined : ''} aria-label="Faculty Mobile Navigation">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-color)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -233,7 +194,8 @@ export default function FacultySidebar({ activeTab, onTabChange, currentUser }) 
                 <button
                   type="button"
                   style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={closeDrawer}
+                  aria-label="Close Navigation Menu"
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>
                     close
